@@ -207,8 +207,14 @@ PYTHON=.venv/bin/python ./packaging/build.sh
 Output is `dist/paiv/paiv`, `dist/paiv/paivw` and `dist/paiv/_internal`.
 The Linux build is about 194 MB and was exercised through setup, daemon
 startup, tray icon, first-run coach, overlay, follow-ups, the context budget,
-Markdown, region capture, settings, autostart and quit. Windows builds were not
-produced here.
+Markdown, region capture, settings, autostart and quit.
+
+On Windows, `packaging/build-windows.ps1` runs the same spec and Inno Setup 6 to
+create a per-user installer under `%LOCALAPPDATA%\Programs\paiv`. The release
+workflow (`.github/workflows/release.yml`) runs on `v*` tags: it publishes the
+Linux tarball plus `install.sh`, the Windows `.exe` installer, portable zips and
+SHA-256 checksums. Windows binaries are built on `windows-latest`, never
+cross-compiled from Linux.
 
 ---
 
@@ -294,7 +300,7 @@ idle/tray
 | Region drag and crop | verified; 501×301 region, 29 KB capture |
 | Settings open/save, config write | verified live |
 | Frozen setup, doctor, autostart, quit | verified on the Linux build |
-| Windows code and packaging | written, **not executed** |
+| Windows code and packaging | installer built by GitHub Actions; **not executed locally** |
 | Wayland capture/hotkey/region | designed, **not executed**; region deliberately unavailable |
 | Physical keyboard | not tested; XTEST only |
 | GPU offload | not verified; CPU inference used |

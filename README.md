@@ -35,9 +35,40 @@ the cached prompt prefix. Answers stream in, so the wait is visible.
 
 ## Install
 
-### Option A — standalone build (no Python)
+### Option A — release installer (easiest)
 
-If you have a built `dist/paiv/` folder, run once:
+Download the latest release from
+<https://github.com/ttsimonerd/paiv/releases/latest>.
+
+**Windows:** run `paiv-<version>-windows-x64-setup.exe`. It installs for the
+current user only (no admin prompt) under `%LOCALAPPDATA%\Programs\paiv`, and
+starts `paiv setup` so you can choose the model and shortcut. The installer is
+not code-signed, so SmartScreen may show *Windows protected your PC*; use
+**More info → Run anyway** only after checking the `*.sha256` file published
+with the release. A portable `.zip` is published too if you prefer not to
+install.
+
+**Linux:** download `paiv-<version>-linux-x86_64.tar.gz`, extract it, and run
+the included installer:
+
+```sh
+tar -xzf paiv-<version>-linux-x86_64.tar.gz
+cd paiv-<version>-linux-x86_64
+./install.sh
+paiv setup
+```
+
+`install.sh` needs no root. It installs to `~/.local/share/paiv` and links
+`paiv` and `paivw` into `~/.local/bin`; if that directory is not on `PATH`, the
+script prints the line to add to your shell profile.
+
+Every asset has a matching `.sha256` file. These release paths are the easiest
+installation method; the portable and source options below remain available.
+
+### Option B — portable build (no Python)
+
+If you downloaded the Windows `.zip`, extract it and run `paiv.exe setup` once.
+If you have a built `dist/paiv/` folder on Linux, run once:
 
 ```sh
 ./dist/paiv/paiv setup
@@ -54,7 +85,7 @@ start paiv with:
 Keep the whole `dist/paiv/` folder together; `paiv` and `paivw` share its
 `_internal` directory.
 
-### Option B — from source
+### Option C — from source
 
 ```sh
 cd paiv
@@ -260,9 +291,17 @@ The Linux build was produced and run here (about **194 MB** on disk). The two
 launchers were verified with `paiv --version`, a frozen `paiv setup`, the tray
 daemon, region capture, follow-ups, the context budget, settings, autostart and
 `paiv quit`.
-**A Windows build has not been produced or tested here**; the spec is written
-for the same two-executable layout but should be validated on Windows before
-distribution.
+
+On Windows, build with the same PyInstaller spec and Inno Setup 6:
+
+```powershell
+./packaging/build-windows.ps1 -Version 0.1.0
+```
+
+That produces `dist/paiv-0.1.0-windows-x64-setup.exe` and a portable
+`dist/paiv-0.1.0-windows-x64.zip`. The `v*` GitHub Actions workflow builds both
+platforms and publishes the assets automatically; Windows binaries are built on
+a Windows runner, not cross-compiled here.
 
 ---
 
@@ -305,9 +344,10 @@ rm -rf ~/.config/paiv
 
 For the standalone build, delete its `dist/paiv/` folder as well.
 
-On Windows delete `%APPDATA%\paiv` after `paiv autostart --remove` and
-`paiv quit`. Models stay in Ollama; remove them with
-`ollama rm qwen3-vl:4b-instruct` if you no longer want them.
+On Windows, first remove **paiv** from **Settings → Apps → Installed apps** (or
+run the uninstaller in `%LOCALAPPDATA%\Programs\paiv`). Then delete
+`%APPDATA%\paiv` if you want to remove the preferences. Models stay in Ollama;
+remove them with `ollama rm qwen3-vl:4b-instruct` if you no longer want them.
 
 ---
 
@@ -353,14 +393,25 @@ environment, and writes `paivw run` into autostart. Preferences are an atomicall
 written JSON file at `~/.config/paiv/config.json` (or `%APPDATA%\paiv`); it stores
 settings only, never prompts, answers, images or request timestamps.
 
+### Release automation
+
+`.github/workflows/release.yml` runs on tags matching `v*`. The Ubuntu 22.04 job
+builds the onedir bundle and creates
+`paiv-<version>-linux-x86_64.tar.gz` containing `paiv/`, `install.sh` and both
+READMEs. The Windows job runs the same PyInstaller spec, compiles
+`paiv-<version>-windows-x64-setup.exe` with Inno Setup 6, and creates a portable
+zip. Every asset gets a SHA-256 file; the final job creates or updates the GitHub
+release for the tag.
+
 ### Verification snapshot
 
 - **365 tests** pass; UI tests run with `QT_QPA_PLATFORM=offscreen`.
 - Linux X11 was exercised with synthetic XTEST input; the packaged Linux build
   was tested including frozen setup, tray, coach, region capture, follow-ups,
   Settings and autostart.
-- Windows and Wayland code paths exist but were not executed here. The Windows
-  standalone build is untested. macOS is unsupported.
+- Windows and Wayland code paths exist but were not executed here. GitHub
+  Actions produces a Windows `.exe` installer; that binary still needs an
+  end-to-end run on a Windows machine. macOS is unsupported.
 
 ---
 
@@ -382,7 +433,8 @@ Design decisions and measured constraints are in
 ### Known limitations
 
 - **Windows** code is written against documented Win32/Qt semantics but was not
-  run on a Windows machine here. The Windows standalone build is untested.
+  run on a Windows machine here. The GitHub Actions installer build is the first
+  Windows artifact; end-to-end execution is still unverified.
 - **Wayland** capture uses external helpers and captures the whole desktop; the
   XDG portal Screenshot API is not implemented. Region capture is unavailable.
 - **macOS** is not supported.

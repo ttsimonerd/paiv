@@ -50,9 +50,41 @@ Comprueba que responde:
 ollama --version
 ```
 
-### 2. Opción A — paquete independiente (sin Python)
+### 2. Opción rápida — descarga desde GitHub Releases
 
-Si tienes una carpeta `dist/paiv/`, ejecuta una vez:
+Descarga la última versión desde
+<https://github.com/ttsimonerd/paiv/releases/latest>.
+
+**Windows:** ejecuta `paiv-<version>-windows-x64-setup.exe`. Se instala solo
+para tu usuario (sin pedir administrador) en
+`%LOCALAPPDATA%\Programs\paiv` y abre `paiv setup` para elegir el modelo y el
+atajo. El instalador no está firmado, así que SmartScreen puede mostrar
+*Windows protegió tu PC*; usa **Más información → Ejecutar de todos modos** solo
+después de comprobar el archivo `*.sha256` publicado con la versión. También hay
+un `.zip` portátil si prefieres no instalar.
+
+**Linux:** descarga `paiv-<version>-linux-x86_64.tar.gz`, extráelo y ejecuta el
+instalador incluido:
+
+```sh
+tar -xzf paiv-<version>-linux-x86_64.tar.gz
+cd paiv-<version>-linux-x86_64
+./install.sh
+paiv setup
+```
+
+`install.sh` no necesita root. Instala en `~/.local/share/paiv` y enlaza `paiv`
+y `paivw` en `~/.local/bin`; si esa carpeta no está en `PATH`, el script imprime
+la línea que debes añadir a tu perfil de shell.
+
+Cada archivo tiene su `.sha256` correspondiente. Estas versiones son la forma
+más sencilla de instalar; las opciones portátil y desde el código siguen
+disponibles.
+
+### 3. Opción portátil (sin Python)
+
+Si descargaste el `.zip` de Windows, extráelo y ejecuta `paiv.exe setup` una vez.
+Si tienes una carpeta `dist/paiv/` en Linux, ejecuta una vez:
 
 ```sh
 ./dist/paiv/paiv setup
@@ -68,7 +100,7 @@ configuración y muestra el lanzador de bandeja. Después arranca paiv con:
 Mantén juntos `paiv`, `paivw` y la carpeta `_internal`; comparten las librerías.
 En Windows el ejecutable de bandeja es `paivw.exe`.
 
-### 3. Opción B — desde el código
+### 4. Opción desde el código
 
 ```sh
 cd paiv
@@ -301,8 +333,16 @@ dist/paiv/paivw
 dist/paiv/_internal
 ```
 
-La compilación de Linux se probó aquí (unos **194 MB**). La compilación de
-Windows **no se ha probado en esta máquina**; valídala antes de distribuirla.
+La compilación de Linux se probó aquí (unos **194 MB**). En Windows se usa el
+mismo spec de PyInstaller y Inno Setup 6:
+
+```powershell
+./packaging/build-windows.ps1 -Version 0.1.0
+```
+
+Genera `dist/paiv-0.1.0-windows-x64-setup.exe` y el `.zip` portátil. El flujo de
+GitHub Actions con etiquetas `v*` compila ambas plataformas y publica los
+archivos automáticamente; el `.exe` se compila en un runner Windows, no aquí.
 
 ---
 
@@ -344,8 +384,10 @@ rm -rf ~/.config/paiv
 
 En el paquete independiente, borra también su carpeta `dist/paiv/`.
 
-En Windows elimina `%APPDATA%\paiv` después de `paiv autostart --remove` y
-`paiv quit`. Los modelos siguen en Ollama; puedes borrarlos con
+En Windows desinstala **paiv** desde **Configuración → Aplicaciones → Aplicaciones
+instaladas** (o ejecuta el desinstalador en `%LOCALAPPDATA%\Programs\paiv`).
+Después borra `%APPDATA%\paiv` si quieres eliminar también las preferencias. Los
+modelos siguen en Ollama; puedes borrarlos con
 `ollama rm qwen3-vl:4b-instruct`.
 
 ---
@@ -353,7 +395,8 @@ En Windows elimina `%APPDATA%\paiv` después de `paiv autostart --remove` y
 ## Limitaciones conocidas
 
 - **Windows** está escrito contra APIs documentadas, pero no se ejecutó en una
-  máquina Windows. El paquete de Windows no está probado.
+  máquina Windows. GitHub Actions genera el instalador `.exe`; ese binario aún
+  necesita una prueba de extremo a extremo en Windows.
 - **Wayland** captura todo el escritorio mediante herramientas externas; la API
   de portal XDG no está implementada y la captura de región no está disponible.
 - **macOS** no es compatible.

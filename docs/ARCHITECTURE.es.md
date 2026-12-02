@@ -204,7 +204,13 @@ PYTHON=.venv/bin/python ./packaging/build.sh
 Resultado: `dist/paiv/paiv`, `dist/paiv/paivw` y `dist/paiv/_internal`. La
 compilación de Linux ocupa unos 194 MB y se probó con setup, bandeja, guía
 inicial, tarjeta, seguimientos, presupuesto de contexto, Markdown, región,
-ajustes, autostart y salida. La compilación de Windows no se produjo aquí.
+ajustes, autostart y salida.
+
+En Windows, `packaging/build-windows.ps1` compila el mismo spec y usa Inno Setup
+6 para crear un instalador por usuario en `%LOCALAPPDATA%\Programs\paiv`. El
+flujo `.github/workflows/release.yml` se activa con etiquetas `v*`: construye el
+tar.gz de Linux con `install.sh`, el instalador `.exe` y el `.zip` de Windows, y
+publica todo con sumas SHA-256 en la release de GitHub.
 
 ---
 
@@ -287,7 +293,7 @@ inactivo/bandeja
 | Captura de región | verificada; región de 501×301, captura de 29 KB |
 | Ajustes y escritura de configuración | verificados en vivo |
 | Setup, doctor, autostart y salida del paquete Linux | verificados |
-| Código y paquete de Windows | escritos, **no ejecutados** |
+| Código y paquete de Windows | instalador generado por GitHub Actions; **no ejecutado** |
 | Wayland | diseñado, **no ejecutado**; región no disponible |
 | Teclado físico | no probado; se usó XTEST |
 | GPU | no verificada; se usó CPU |
