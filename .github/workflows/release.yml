@@ -69,11 +69,35 @@ jobs:
         shell: pwsh
         run: choco install innosetup --no-progress -y
 
+      - name: Prepare code-signing certificate
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          if (-not $env:WINDOWS_CERTIFICATE) {
+            Write-Host "WINDOWS_CERTIFICATE is not set; building an unsigned installer."
+            exit 0
+          }
+          if (-not $env:WINDOWS_CERTIFICATE_PASSWORD) {
+            throw "WINDOWS_CERTIFICATE_PASSWORD is required when WINDOWS_CERTIFICATE is set."
+          }
+          $path = Join-Path $env:RUNNER_TEMP "paiv-signing.pfx"
+          [IO.File]::WriteAllBytes($path, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
+          "PAIV_SIGNING_CERT=$path" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
       - name: Build and package
         shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
         run: |
           $version = "${{ github.ref_name }}".TrimStart("v")
-          ./packaging/build-windows.ps1 -Version $version
+          $arguments = @{ Version = $version }
+          if ($env:PAIV_SIGNING_CERT) {
+            $arguments.CertificatePath = $env:PAIV_SIGNING_CERT
+            $arguments.CertificatePassword = $env:WINDOWS_CERTIFICATE_PASSWORD
+          }
+          ./packaging/build-windows.ps1 @arguments
 
       - uses: actions/upload-artifact@v4
         with:

@@ -1,6 +1,8 @@
 [CmdletBinding()]
 param(
-    [string]$Version = "0.1.0"
+    [string]$Version = "0.1.0",
+    [string]$CertificatePath = "",
+    [string]$CertificatePassword = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -13,6 +15,15 @@ if ($LASTEXITCODE -ne 0) { throw "pip install pyinstaller failed" }
 $env:PYINSTALLER_CONFIG_DIR = Join-Path (Get-Location) ".pyinstaller"
 & $python -m PyInstaller --noconfirm --clean packaging/paiv.spec
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed" }
+
+if ($CertificatePath) {
+    & (Join-Path $PSScriptRoot "sign-windows.ps1") `
+        -Files @("dist\paiv\paiv.exe", "dist\paiv\paivw.exe") `
+        -CertificatePath $CertificatePath `
+        -CertificatePassword $CertificatePassword
+} else {
+    Write-Warning "No Windows certificate supplied; building an unsigned installer."
+}
 
 $isccCandidates = @(
     (Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"),
@@ -31,6 +42,13 @@ if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
 $installer = "dist\paiv-$Version-windows-x64-setup.exe"
 $portable = "dist\paiv-$Version-windows-x64.zip"
 if (-not (Test-Path $installer)) { throw "Installer was not created: $installer" }
+
+if ($CertificatePath) {
+    & (Join-Path $PSScriptRoot "sign-windows.ps1") `
+        -Files @($installer) `
+        -CertificatePath $CertificatePath `
+        -CertificatePassword $CertificatePassword
+}
 
 Compress-Archive -Path "dist\paiv\*" -DestinationPath $portable -Force
 

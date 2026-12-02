@@ -58,10 +58,11 @@ Descarga la última versión desde
 **Windows:** ejecuta `paiv-<version>-windows-x64-setup.exe`. Se instala solo
 para tu usuario (sin pedir administrador) en
 `%LOCALAPPDATA%\Programs\paiv` y abre `paiv setup` para elegir el modelo y el
-atajo. El instalador no está firmado, así que SmartScreen puede mostrar
-*Windows protegió tu PC*; usa **Más información → Ejecutar de todos modos** solo
-después de comprobar el archivo `*.sha256` publicado con la versión. También hay
-un `.zip` portátil si prefieres no instalar.
+atajo. Si la versión está firmada, Windows muestra un editor verificado. Sin un
+certificado configurado no está firmada y SmartScreen puede mostrar *Windows
+protegió tu PC*; usa **Más información → Ejecutar de todos modos** solo después
+de comprobar el archivo `*.sha256` publicado con la versión. También hay un `.zip`
+portátil si prefieres no instalar.
 
 **Linux:** descarga `paiv-<version>-linux-x86_64.tar.gz`, extráelo y ejecuta el
 instalador incluido:
@@ -343,6 +344,30 @@ mismo spec de PyInstaller y Inno Setup 6:
 Genera `dist/paiv-0.1.0-windows-x64-setup.exe` y el `.zip` portátil. El flujo de
 GitHub Actions con etiquetas `v*` compila ambas plataformas y publica los
 archivos automáticamente; el `.exe` se compila en un runner Windows, no aquí.
+
+### Firma de código en Windows
+
+El flujo firma `paiv.exe`, `paivw.exe` y el instalador de Inno Setup si existen
+estos secretos del repositorio:
+
+- `WINDOWS_CERTIFICATE` — PFX codificado en base64 con el certificado y su clave
+  privada.
+- `WINDOWS_CERTIFICATE_PASSWORD` — contraseña del PFX.
+
+Configúralos sin subir el certificado al repositorio:
+
+```sh
+base64 -w0 code-signing.pfx | gh secret set WINDOWS_CERTIFICATE
+gh secret set WINDOWS_CERTIFICATE_PASSWORD
+```
+
+El flujo usa SHA-256, sella la hora con DigiCert (RFC 3161) y comprueba cada
+firma con `signtool verify /pa`. Sin los secretos se genera un instalador sin
+firmar. Hace falta un certificado OV o EV de confianza; el proyecto no puede
+proporcionarlo. SmartScreen se basa en reputación: un certificado OV puede
+seguir mostrando aviso hasta acumular descargas, mientras que un EV suele
+ganar reputación de inmediato. Los certificados EV en token físico no se pueden
+usar como PFX y requieren un servicio de firma en la nube.
 
 ---
 

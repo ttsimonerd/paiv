@@ -42,9 +42,10 @@ Download the latest release from
 
 **Windows:** run `paiv-<version>-windows-x64-setup.exe`. It installs for the
 current user only (no admin prompt) under `%LOCALAPPDATA%\Programs\paiv`, and
-starts `paiv setup` so you can choose the model and shortcut. The installer is
-not code-signed, so SmartScreen may show *Windows protected your PC*; use
-**More info → Run anyway** only after checking the `*.sha256` file published
+starts `paiv setup` so you can choose the model and shortcut. If the release
+was signed, Windows shows a verified publisher. Without a configured
+certificate it is unsigned and SmartScreen may show *Windows protected your PC*;
+use **More info → Run anyway** only after checking the `*.sha256` file published
 with the release. A portable `.zip` is published too if you prefer not to
 install.
 
@@ -302,6 +303,30 @@ That produces `dist/paiv-0.1.0-windows-x64-setup.exe` and a portable
 `dist/paiv-0.1.0-windows-x64.zip`. The `v*` GitHub Actions workflow builds both
 platforms and publishes the assets automatically; Windows binaries are built on
 a Windows runner, not cross-compiled here.
+
+### Windows code signing
+
+The release workflow signs `paiv.exe`, `paivw.exe`, and the Inno Setup installer
+when these repository secrets are configured:
+
+- `WINDOWS_CERTIFICATE` — base64-encoded PFX containing the code-signing
+  certificate and its private key.
+- `WINDOWS_CERTIFICATE_PASSWORD` — the PFX password.
+
+Set them without putting the certificate in the repository:
+
+```sh
+base64 -w0 code-signing.pfx | gh secret set WINDOWS_CERTIFICATE
+gh secret set WINDOWS_CERTIFICATE_PASSWORD
+```
+
+The workflow uses SHA-256 and a DigiCert RFC 3161 timestamp, and verifies every
+signature with `signtool verify /pa`. Without the secrets it still builds an
+unsigned installer. A trusted OV or EV certificate is required; this project
+cannot supply one. SmartScreen is reputation-based, so an OV certificate may
+still warn until downloads establish reputation; EV certificates generally get
+reputation immediately. EV certificates on hardware tokens are not usable as a
+PFX and need a cloud-signing service instead.
 
 ---
 

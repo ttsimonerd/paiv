@@ -212,6 +212,14 @@ flujo `.github/workflows/release.yml` se activa con etiquetas `v*`: construye el
 tar.gz de Linux con `install.sh`, el instalador `.exe` y el `.zip` de Windows, y
 publica todo con sumas SHA-256 en la release de GitHub.
 
+Si existen los secretos `WINDOWS_CERTIFICATE` (PFX en base64) y
+`WINDOWS_CERTIFICATE_PASSWORD`, el build firma ambos ejecutables antes de Inno
+Setup y después firma el instalador. `packaging/sign-windows.ps1` usa SHA-256,
+sello de tiempo DigiCert (RFC 3161) y verifica cada firma con `signtool verify
+/pa`. Sin los secretos se genera el mismo build sin firmar; el certificado no se
+guarda en el repositorio. Hace falta un certificado OV/EV de confianza y la
+reputación de SmartScreen depende del certificado y de las descargas.
+
 ---
 
 ## 8. Estructura del proyecto
@@ -294,6 +302,7 @@ inactivo/bandeja
 | Ajustes y escritura de configuración | verificados en vivo |
 | Setup, doctor, autostart y salida del paquete Linux | verificados |
 | Código y paquete de Windows | instalador generado por GitHub Actions; **no ejecutado** |
+| Firma Authenticode de Windows | flujo implementado; no probado sin certificado |
 | Wayland | diseñado, **no ejecutado**; región no disponible |
 | Teclado físico | no probado; se usó XTEST |
 | GPU | no verificada; se usó CPU |

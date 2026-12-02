@@ -216,6 +216,14 @@ Linux tarball plus `install.sh`, the Windows `.exe` installer, portable zips and
 SHA-256 checksums. Windows binaries are built on `windows-latest`, never
 cross-compiled from Linux.
 
+When `WINDOWS_CERTIFICATE` (base64 PFX) and `WINDOWS_CERTIFICATE_PASSWORD`
+repository secrets exist, the build decodes the PFX and signs both executables
+before Inno Setup runs, then signs the installer. `packaging/sign-windows.ps1`
+uses SHA-256 with a DigiCert RFC 3161 timestamp and verifies each signature with
+`signtool verify /pa`. Without the secrets the same build is produced unsigned;
+no certificate is stored in the repository. A trusted OV/EV certificate is
+required, and SmartScreen reputation remains certificate- and reputation-based.
+
 ---
 
 ## 8. Project layout
@@ -301,6 +309,7 @@ idle/tray
 | Settings open/save, config write | verified live |
 | Frozen setup, doctor, autostart, quit | verified on the Linux build |
 | Windows code and packaging | installer built by GitHub Actions; **not executed locally** |
+| Windows Authenticode signing | pipeline implemented; signing path not exercised without a certificate |
 | Wayland capture/hotkey/region | designed, **not executed**; region deliberately unavailable |
 | Physical keyboard | not tested; XTEST only |
 | GPU offload | not verified; CPU inference used |
