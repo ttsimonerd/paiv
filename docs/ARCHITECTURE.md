@@ -2,8 +2,9 @@
 
 **English** · [Español](ARCHITECTURE.es.md) · [README](../README.md) · [README en español](../README.es.md)
 
-Status: implemented and tested on Linux X11. Windows and Wayland paths are
-written and partially unit-tested, but were not executed on this machine.
+Status: implemented and tested on Linux X11. The Windows bundle is built and
+smoke-tested in GitHub Actions and exercised under Wine; Wayland paths are
+written and partially unit-tested but were not executed on this machine.
 
 paiv is a local, tray-first AI screen assistant. It keeps no saved history and
 talks only to Ollama on `127.0.0.1`.
@@ -220,8 +221,10 @@ On Windows, `packaging/build-windows.ps1` runs the same spec and Inno Setup 6 to
 create a per-user installer under `%LOCALAPPDATA%\Programs\paiv`. The release
 workflow (`.github/workflows/release.yml`) runs on `v*` tags: it publishes the
 Linux tarball plus `install.sh`, the Debian package, the Windows `.exe`
-installer, portable zips and SHA-256 checksums. Windows binaries are built on
-`windows-latest`, never cross-compiled from Linux.
+installer, portable zips and SHA-256 checksums. The Windows zip also contains
+`Setup paiv.bat`, `Start paiv.bat` and `Diagnose paiv.bat`. Windows binaries are
+built on `windows-latest`, never cross-compiled from Linux, and smoke-tested
+with a cp1252 console before the release is published.
 
 When `WINDOWS_CERTIFICATE` (base64 PFX) and `WINDOWS_CERTIFICATE_PASSWORD`
 repository secrets exist, the build decodes the PFX and signs both executables
@@ -324,7 +327,7 @@ idle/tray
 | Settings open/save, config write | verified live |
 | Frozen setup, doctor, autostart, quit | verified on the Linux build |
 | Debian package | built, inspected, validated, and its extracted binary ran |
-| Windows code and packaging | installer built by GitHub Actions; **not executed locally** |
+| Windows code and packaging | built and smoke-tested in GitHub Actions; installer, setup, doctor and tray daemon exercised under Wine; overlay/tray not visually checked on physical Windows |
 | Windows Authenticode signing | pipeline implemented; signing path not exercised without a certificate |
 | Wayland capture/hotkey/region | designed, **not executed**; region deliberately unavailable |
 | Physical keyboard | not tested; XTEST only |
@@ -342,5 +345,5 @@ idle/tray
   window (by design, to avoid a taskbar entry).
 - A cancelled request stops displaying immediately, but Ollama may continue
   generating until the current response finishes.
-- Windows and macOS remain unverified; macOS is unsupported.
+- Windows console/setup/installer paths are verified under Wine and on a Windows CI runner, but the overlay and tray icon have not been visually inspected on a physical Windows desktop. macOS is unsupported.
 - PyInstaller bundles are large (about 194 MB on Linux) because they include Qt.

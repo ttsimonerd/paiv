@@ -459,18 +459,21 @@ builds the onedir bundle and creates
 READMEs, plus the `paiv_<version>_amd64.deb` package. The Windows job runs the
 same PyInstaller spec, compiles
 `paiv-<version>-windows-x64-setup.exe` with Inno Setup 6, and creates a portable
-zip. Every asset gets a SHA-256 file; the final job creates or updates the GitHub
-release for the tag.
+zip with `Setup paiv.bat`, `Start paiv.bat` and `Diagnose paiv.bat`. The job runs
+`packaging/smoke-windows.ps1` under a cp1252 console before publishing, so the
+0.1.0 setup crash cannot ship unnoticed again. Every asset gets a SHA-256 file;
+the final job creates or updates the GitHub release for the tag.
 
 ### Verification snapshot
 
-- **365 tests** pass; UI tests run with `QT_QPA_PLATFORM=offscreen`.
+- **368 tests** pass; UI tests run with `QT_QPA_PLATFORM=offscreen`.
 - Linux X11 was exercised with synthetic XTEST input; the packaged Linux build
   was tested including frozen setup, tray, coach, region capture, follow-ups,
   Settings and autostart.
-- Windows and Wayland code paths exist but were not executed here. GitHub
-  Actions produces a Windows `.exe` installer; that binary still needs an
-  end-to-end run on a Windows machine. macOS is unsupported.
+- The Windows bundle is smoke-tested on a Windows runner with `PYTHONIOENCODING=cp1252`;
+  the 0.1.1 installer, `doctor`, `setup`, first-run setup from `paivw`, and tray
+  daemon were exercised under Wine. The overlay and tray icon were not visually
+  inspected on a physical Windows desktop. macOS is unsupported.
 
 ---
 
@@ -491,9 +494,9 @@ Design decisions and measured constraints are in
 
 ### Known limitations
 
-- **Windows** code is written against documented Win32/Qt semantics but was not
-  run on a Windows machine here. The GitHub Actions installer build is the first
-  Windows artifact; end-to-end execution is still unverified.
+- **Windows** first-run setup, console output, installer, doctor, and tray
+  daemon were exercised under Wine and in GitHub Actions; the overlay and tray
+  were not visually inspected on a physical Windows desktop.
 - **Wayland** capture uses external helpers and captures the whole desktop; the
   XDG portal Screenshot API is not implemented. Region capture is unavailable.
 - **macOS** is not supported.
