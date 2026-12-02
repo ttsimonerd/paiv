@@ -230,10 +230,16 @@ required, and SmartScreen reputation remains certificate- and reputation-based.
 
 ```
 paiv/
+├── .github/workflows/
+│   └── release.yml              # v* builds, signing, release upload
 ├── packaging/
 │   ├── entry.py                 # frozen entry point → cli.main
 │   ├── paiv.spec                # two EXEs, one onedir COLLECT
-│   └── build.sh                 # PYTHON=... ./packaging/build.sh
+│   ├── build.sh                 # PYTHON=... ./packaging/build.sh
+│   ├── build-windows.ps1        # PyInstaller + Inno Setup
+│   ├── sign-windows.ps1         # optional Authenticode signing/verify
+│   ├── install-linux.sh         # user-local release installer
+│   └── windows/paiv.iss         # per-user installer definition
 ├── paiv/
 │   ├── cli.py                   # commands, daemon spawn, frozen paths
 │   ├── paths.py                 # config/runtime/log/venv + frozen helpers

@@ -226,10 +226,16 @@ reputación de SmartScreen depende del certificado y de las descargas.
 
 ```text
 paiv/
+├── .github/workflows/
+│   └── release.yml              # builds v*, firma y publica la release
 ├── packaging/
 │   ├── entry.py                 # punto de entrada congelado → cli.main
 │   ├── paiv.spec                # dos EXE, un COLLECT onedir
-│   └── build.sh                 # PYTHON=... ./packaging/build.sh
+│   ├── build.sh                 # PYTHON=... ./packaging/build.sh
+│   ├── build-windows.ps1        # PyInstaller + Inno Setup
+│   ├── sign-windows.ps1         # firma/verificación Authenticode opcional
+│   ├── install-linux.sh         # instalador local para la release Linux
+│   └── windows/paiv.iss         # definición del instalador por usuario
 ├── paiv/
 │   ├── cli.py                   # comandos, arranque del daemon, rutas congeladas
 │   ├── paths.py                 # configuración/runtime/log/venv y helpers frozen
