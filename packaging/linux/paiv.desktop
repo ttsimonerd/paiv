@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=paiv
+GenericName=AI screen assistant
+Comment=Local, private AI screen assistant
+Exec=paivw
+Icon=paiv
+Terminal=false
+Categories=Utility;
+Keywords=AI;assistant;screen;Ollama;
+StartupNotify=false

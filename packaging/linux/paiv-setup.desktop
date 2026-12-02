@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=paiv Setup
+GenericName=Configure paiv
+Comment=Choose the local model and shortcut for paiv
+Exec=paiv setup
+Icon=paiv
+Terminal=true
+Categories=Utility;
+Keywords=AI;assistant;screen;Ollama;
+StartupNotify=false

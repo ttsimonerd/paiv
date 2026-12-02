@@ -40,6 +40,7 @@ jobs:
           cp README.md README.es.md "release/${name}/"
           tar -C release -czf "dist/${name}.tar.gz" "${name}"
           (cd dist && sha256sum "${name}.tar.gz" > "${name}.tar.gz.sha256")
+          PAIV_VERSION="$version" ./packaging/build-deb.sh
 
       - uses: actions/upload-artifact@v4
         with:
@@ -47,6 +48,8 @@ jobs:
           path: |
             dist/*-linux-x86_64.tar.gz
             dist/*-linux-x86_64.tar.gz.sha256
+            dist/paiv_*.deb
+            dist/paiv_*.deb.sha256
           if-no-files-found: error
 
   windows:

@@ -64,8 +64,20 @@ protegió tu PC*; usa **Más información → Ejecutar de todos modos** solo des
 de comprobar el archivo `*.sha256` publicado con la versión. También hay un `.zip`
 portátil si prefieres no instalar.
 
-**Linux:** descarga `paiv-<version>-linux-x86_64.tar.gz`, extráelo y ejecuta el
-instalador incluido:
+**Linux (Debian/Ubuntu/Mint):** descarga `paiv_<version>_amd64.deb` e instálalo
+con apt:
+
+```sh
+sudo apt install ./paiv_<version>_amd64.deb
+paiv setup
+```
+
+El paquete instala en `/usr/lib/paiv`, añade **paiv** y **paiv Setup** al menú de
+aplicaciones y deja la configuración en tu carpeta personal. Se elimina con
+`sudo apt remove paiv`.
+
+**Linux (portátil):** descarga `paiv-<version>-linux-x86_64.tar.gz`, extráelo y
+ejecuta el instalador incluido:
 
 ```sh
 tar -xzf paiv-<version>-linux-x86_64.tar.gz
@@ -324,6 +336,7 @@ Para construir desde el código, con el entorno del proyecto:
 
 ```sh
 PYTHON=.venv/bin/python ./packaging/build.sh
+./packaging/build-deb.sh
 ```
 
 Resultado:
@@ -332,6 +345,7 @@ Resultado:
 dist/paiv/paiv
 dist/paiv/paivw
 dist/paiv/_internal
+dist/paiv_0.1.0_amd64.deb
 ```
 
 La compilación de Linux se probó aquí (unos **194 MB**). En Windows se usa el
@@ -408,6 +422,10 @@ rm -rf ~/.config/paiv
 ```
 
 En el paquete independiente, borra también su carpeta `dist/paiv/`.
+
+Si instalaste el `.deb`, desinstálalo con `sudo apt remove paiv`. El paquete
+portátil se elimina borrando `~/.local/share/paiv` y los dos enlaces de
+`~/.local/bin`.
 
 En Windows desinstala **paiv** desde **Configuración → Aplicaciones → Aplicaciones
 instaladas** (o ejecuta el desinstalador en `%LOCALAPPDATA%\Programs\paiv`).

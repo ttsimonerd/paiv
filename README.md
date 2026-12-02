@@ -49,8 +49,20 @@ use **More info → Run anyway** only after checking the `*.sha256` file publish
 with the release. A portable `.zip` is published too if you prefer not to
 install.
 
-**Linux:** download `paiv-<version>-linux-x86_64.tar.gz`, extract it, and run
-the included installer:
+**Linux (Debian/Ubuntu/Mint):** download `paiv_<version>_amd64.deb` and install
+it with apt:
+
+```sh
+sudo apt install ./paiv_<version>_amd64.deb
+paiv setup
+```
+
+The package installs under `/usr/lib/paiv`, adds **paiv** and **paiv Setup** to
+the applications menu, and leaves configuration in your home directory. Remove
+it with `sudo apt remove paiv`.
+
+**Linux (portable):** download `paiv-<version>-linux-x86_64.tar.gz`, extract it,
+and run the included installer:
 
 ```sh
 tar -xzf paiv-<version>-linux-x86_64.tar.gz
@@ -278,6 +290,7 @@ Build from a source checkout with the project environment:
 
 ```sh
 PYTHON=.venv/bin/python ./packaging/build.sh
+./packaging/build-deb.sh
 ```
 
 Output:
@@ -286,6 +299,7 @@ Output:
 dist/paiv/paiv       # setup and CLI
 dist/paiv/paivw      # tray daemon
 dist/paiv/_internal  # shared Qt/Python libraries
+dist/paiv_0.1.0_amd64.deb
 ```
 
 The Linux build was produced and run here (about **194 MB** on disk). The two
@@ -369,6 +383,10 @@ rm -rf ~/.config/paiv
 
 For the standalone build, delete its `dist/paiv/` folder as well.
 
+If paiv was installed from the `.deb`, remove it with `sudo apt remove paiv`.
+The portable tarball is removed by deleting `~/.local/share/paiv` and the two
+links in `~/.local/bin`.
+
 On Windows, first remove **paiv** from **Settings → Apps → Installed apps** (or
 run the uninstaller in `%LOCALAPPDATA%\Programs\paiv`). Then delete
 `%APPDATA%\paiv` if you want to remove the preferences. Models stay in Ollama;
@@ -423,7 +441,8 @@ settings only, never prompts, answers, images or request timestamps.
 `.github/workflows/release.yml` runs on tags matching `v*`. The Ubuntu 22.04 job
 builds the onedir bundle and creates
 `paiv-<version>-linux-x86_64.tar.gz` containing `paiv/`, `install.sh` and both
-READMEs. The Windows job runs the same PyInstaller spec, compiles
+READMEs, plus the `paiv_<version>_amd64.deb` package. The Windows job runs the
+same PyInstaller spec, compiles
 `paiv-<version>-windows-x64-setup.exe` with Inno Setup 6, and creates a portable
 zip. Every asset gets a SHA-256 file; the final job creates or updates the GitHub
 release for the tag.

@@ -206,11 +206,18 @@ compilación de Linux ocupa unos 194 MB y se probó con setup, bandeja, guía
 inicial, tarjeta, seguimientos, presupuesto de contexto, Markdown, región,
 ajustes, autostart y salida.
 
+`packaging/build-deb.sh` convierte el mismo paquete onedir en un `.deb`. Instala
+en `/usr/lib/paiv`, crea los enlaces `/usr/bin/paiv` y `/usr/bin/paivw`, añade
+dos entradas de menú y un icono de 256 px, y deja toda la configuración en la
+carpeta del usuario. Las dependencias cubren las bibliotecas Qt/XCB del sistema
+que necesita el paquete. El flujo de release publica el `.deb` y su checksum
+junto al tar.gz portátil.
+
 En Windows, `packaging/build-windows.ps1` compila el mismo spec y usa Inno Setup
 6 para crear un instalador por usuario en `%LOCALAPPDATA%\Programs\paiv`. El
 flujo `.github/workflows/release.yml` se activa con etiquetas `v*`: construye el
-tar.gz de Linux con `install.sh`, el instalador `.exe` y el `.zip` de Windows, y
-publica todo con sumas SHA-256 en la release de GitHub.
+tar.gz de Linux con `install.sh`, el paquete `.deb`, el instalador `.exe` y el
+`.zip` de Windows, y publica todo con sumas SHA-256 en la release de GitHub.
 
 Si existen los secretos `WINDOWS_CERTIFICATE` (PFX en base64) y
 `WINDOWS_CERTIFICATE_PASSWORD`, el build firma ambos ejecutables antes de Inno
@@ -234,7 +241,9 @@ paiv/
 │   ├── build.sh                 # PYTHON=... ./packaging/build.sh
 │   ├── build-windows.ps1        # PyInstaller + Inno Setup
 │   ├── sign-windows.ps1         # firma/verificación Authenticode opcional
+│   ├── build-deb.sh             # paquete Debian desde el bundle onedir
 │   ├── install-linux.sh         # instalador local para la release Linux
+│   ├── linux/                   # entradas de escritorio + icono 256 px
 │   └── windows/paiv.iss         # definición del instalador por usuario
 ├── paiv/
 │   ├── cli.py                   # comandos, arranque del daemon, rutas congeladas
@@ -307,6 +316,7 @@ inactivo/bandeja
 | Captura de región | verificada; región de 501×301, captura de 29 KB |
 | Ajustes y escritura de configuración | verificados en vivo |
 | Setup, doctor, autostart y salida del paquete Linux | verificados |
+| Paquete Debian | construido, inspeccionado, validado y su binario extraído se ejecutó |
 | Código y paquete de Windows | instalador generado por GitHub Actions; **no ejecutado** |
 | Firma Authenticode de Windows | flujo implementado; no probado sin certificado |
 | Wayland | diseñado, **no ejecutado**; región no disponible |

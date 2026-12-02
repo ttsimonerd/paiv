@@ -209,12 +209,19 @@ The Linux build is about 194 MB and was exercised through setup, daemon
 startup, tray icon, first-run coach, overlay, follow-ups, the context budget,
 Markdown, region capture, settings, autostart and quit.
 
+`packaging/build-deb.sh` turns the same onedir bundle into a Debian package. It
+installs under `/usr/lib/paiv`, creates `/usr/bin/paiv` and `/usr/bin/paivw`
+symlinks, adds two desktop entries and a 256 px icon, and leaves all settings in
+the user's home. Its dependency list covers the system Qt/XCB libraries the
+bundle expects. The release workflow publishes the `.deb` and its checksum
+alongside the portable tarball.
+
 On Windows, `packaging/build-windows.ps1` runs the same spec and Inno Setup 6 to
 create a per-user installer under `%LOCALAPPDATA%\Programs\paiv`. The release
 workflow (`.github/workflows/release.yml`) runs on `v*` tags: it publishes the
-Linux tarball plus `install.sh`, the Windows `.exe` installer, portable zips and
-SHA-256 checksums. Windows binaries are built on `windows-latest`, never
-cross-compiled from Linux.
+Linux tarball plus `install.sh`, the Debian package, the Windows `.exe`
+installer, portable zips and SHA-256 checksums. Windows binaries are built on
+`windows-latest`, never cross-compiled from Linux.
 
 When `WINDOWS_CERTIFICATE` (base64 PFX) and `WINDOWS_CERTIFICATE_PASSWORD`
 repository secrets exist, the build decodes the PFX and signs both executables
@@ -238,7 +245,9 @@ paiv/
 │   ├── build.sh                 # PYTHON=... ./packaging/build.sh
 │   ├── build-windows.ps1        # PyInstaller + Inno Setup
 │   ├── sign-windows.ps1         # optional Authenticode signing/verify
+│   ├── build-deb.sh             # Debian package from the onedir bundle
 │   ├── install-linux.sh         # user-local release installer
+│   ├── linux/                   # desktop entries + 256 px icon
 │   └── windows/paiv.iss         # per-user installer definition
 ├── paiv/
 │   ├── cli.py                   # commands, daemon spawn, frozen paths
@@ -314,6 +323,7 @@ idle/tray
 | Region drag and crop | verified; 501×301 region, 29 KB capture |
 | Settings open/save, config write | verified live |
 | Frozen setup, doctor, autostart, quit | verified on the Linux build |
+| Debian package | built, inspected, validated, and its extracted binary ran |
 | Windows code and packaging | installer built by GitHub Actions; **not executed locally** |
 | Windows Authenticode signing | pipeline implemented; signing path not exercised without a certificate |
 | Wayland capture/hotkey/region | designed, **not executed**; region deliberately unavailable |
