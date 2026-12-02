@@ -39,7 +39,7 @@ jobs:
           install -m 755 packaging/install-linux.sh "release/${name}/install.sh"
           cp README.md README.es.md "release/${name}/"
           tar -C release -czf "dist/${name}.tar.gz" "${name}"
-          sha256sum "dist/${name}.tar.gz" > "dist/${name}.tar.gz.sha256"
+          (cd dist && sha256sum "${name}.tar.gz" > "${name}.tar.gz.sha256")
 
       - uses: actions/upload-artifact@v4
         with:
