@@ -18,6 +18,7 @@ from typing import Sequence
 
 from . import __version__, config, hotkey, logging_setup, paths
 from . import autostart as autostart_module
+from .console import configure_console
 from .ipc import IPCError, is_running, send_command
 from .wizard import ui
 from .wizard import run_wizard
@@ -44,6 +45,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--skip-hotkey-test",
         action="store_true",
         help="save the shortcut without waiting for a key press",
+    )
+    setup.add_argument(
+        "--pause",
+        action="store_true",
+        help=argparse.SUPPRESS,
     )
 
     subparsers.add_parser("run", help="start the overlay daemon (used by autostart)")
@@ -75,9 +81,14 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    configure_console()
     args = build_parser().parse_args(argv)
     if args.command == "setup":
-        return _run_setup(yes=args.yes, skip_hotkey_test=args.skip_hotkey_test)
+        return _run_setup(
+            yes=args.yes,
+            skip_hotkey_test=args.skip_hotkey_test,
+            pause=args.pause,
+        )
     if args.command == "run":
         return _run_daemon()
     if args.command == "toggle":
@@ -96,6 +107,15 @@ def main(argv: Sequence[str] | None = None) -> int:
 def _default() -> int:
     loaded = config.load_config()
     if not loaded.wizard_completed:
+        if _is_windowed():
+            if _launch_setup_console():
+                return 0
+            _show_fatal_dialog(
+                "paiv is not set up yet, and the setup window could not be opened.\n\n"
+                "Run `paiv.exe setup` from the folder where paiv is installed, "
+                "or use the “paiv setup” Start-menu shortcut."
+            )
+            return 1
         return _run_setup(yes=False, skip_hotkey_test=False)
     return _toggle()
 
@@ -108,13 +128,33 @@ def _run_daemon() -> int:
     try:
         from .ui.app import run_daemon
     except ImportError as exc:
-        print(
+        message = (
             "The overlay is not available for this Python "
-            f"({type(exc).__name__}). Run `paiv setup`, then use the launcher it prints.",
-            file=sys.stderr,
+            f"({type(exc).__name__}). Run `paiv setup`, then use the launcher it prints."
         )
+        if _is_windowed():
+            _show_fatal_dialog(message)
+        else:
+            print(message, file=sys.stderr)
         return 1
-    return run_daemon(loaded)
+    try:
+        return run_daemon(loaded)
+    except Exception as exc:
+        try:
+            logging_setup.setup_logging()
+        except OSError:
+            pass
+        logging_setup.log_error("daemon.crash", exc)
+        message = (
+            f"paiv could not start ({type(exc).__name__}).\n\n"
+            f"Log: {paths.log_file()}\n"
+            "Run `paiv doctor` from the install folder for details."
+        )
+        if _is_windowed():
+            _show_fatal_dialog(message)
+        else:
+            print(message, file=sys.stderr)
+        return 1
 
 
 def _toggle() -> int:
@@ -315,20 +355,92 @@ def _autostart(*, remove: bool) -> int:
     return 0
 
 
-def _run_setup(*, yes: bool, skip_hotkey_test: bool) -> int:
-    log_path = logging_setup.setup_logging()
+def _run_setup(*, yes: bool, skip_hotkey_test: bool, pause: bool = False) -> int:
+    # ``paivw.exe`` is a windowed build: stdout/stderr are None, so a text
+    # wizard has nowhere to draw. Open the console companion instead of
+    # failing (or silently downloading a model with no visible progress).
+    if _is_windowed():
+        if _launch_setup_console():
+            return 0
+        _show_fatal_dialog(
+            "paiv is not set up yet, and the setup window could not be opened.\n\n"
+            "Run `paiv.exe setup` from the folder where paiv is installed."
+        )
+        return 1
+
+    configure_console()
+    try:
+        log_path = logging_setup.setup_logging()
+    except OSError as exc:
+        print(
+            f"paiv: could not create the log ({type(exc).__name__}).",
+            file=sys.stderr,
+        )
+        log_path = paths.log_file()
     non_interactive = yes or not _stdin_is_tty()
     prompter = ui.Prompter(interactive=not non_interactive)
     if non_interactive and not yes:
         prompter.info("No terminal detected: using the recommended answer everywhere.")
         prompter.info(f"Log: {log_path}")
 
-    result = run_wizard(
-        prompter=prompter,
-        non_interactive=non_interactive,
-        verify_hotkey=not skip_hotkey_test,
-    )
-    return 0 if result.completed else 1
+    try:
+        result = run_wizard(
+            prompter=prompter,
+            non_interactive=non_interactive,
+            verify_hotkey=not skip_hotkey_test,
+        )
+        code = 0 if result.completed else 1
+    except Exception as exc:
+        logging_setup.log_error("wizard.error", exc)
+        prompter.fail(
+            f"Setup failed unexpectedly ({type(exc).__name__}). "
+            f"See {log_path}, then run `paiv doctor`."
+        )
+        code = 1
+
+    if pause:
+        prompter.pause()
+    return code
+
+
+def _is_windowed() -> bool:
+    """True for the PyInstaller windowed launcher, which has no console."""
+    return sys.stdout is None and sys.stderr is None
+
+
+def _launch_setup_console() -> bool:
+    """Start the console companion so first-run setup has a visible window."""
+    console = paths.console_executable()
+    if os.path.abspath(str(console)) == os.path.abspath(str(Path(sys.executable))):
+        return False
+    return _popen_console([str(console), "setup", "--pause"])
+
+
+def _popen_console(command: list[str]) -> bool:
+    kwargs: dict = {"close_fds": True}
+    if os.name == "nt":
+        kwargs["creationflags"] = 0x00000010  # CREATE_NEW_CONSOLE
+    else:
+        kwargs["start_new_session"] = True
+    try:
+        subprocess.Popen(command, **kwargs)
+    except OSError:
+        return False
+    return True
+
+
+def _show_fatal_dialog(message: str) -> None:
+    """Show a dialog when the windowed launcher cannot print to a console."""
+    try:
+        from PySide6.QtWidgets import QApplication, QMessageBox
+
+        app = QApplication.instance()
+        if app is None:
+            app = QApplication([sys.argv[0] if sys.argv else "paiv"])
+        QMessageBox.critical(None, "paiv", message)
+    except Exception:
+        # If Qt itself is broken, there is no safe place left to report this.
+        pass
 
 
 def _stdin_is_tty() -> bool:

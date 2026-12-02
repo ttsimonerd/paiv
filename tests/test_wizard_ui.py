@@ -48,6 +48,13 @@ def test_supports_color_respects_tty_and_no_color(monkeypatch):
     assert ui.supports_color(io.StringIO()) is True
 
 
+def test_title_rule_is_ascii_safe():
+    writer = io.StringIO()
+    prompter = make(interactive=False, writer=writer)
+    prompter.title("paiv setup")
+    writer.getvalue().encode("cp1252")  # must not raise UnicodeEncodeError
+
+
 def test_plain_output_has_no_escape_codes():
     writer = io.StringIO()
     prompter = make(interactive=False, writer=writer)

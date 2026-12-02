@@ -48,7 +48,7 @@ def test_version_flag(capsys):
     with pytest.raises(SystemExit) as info:
         cli.main(["--version"])
     assert info.value.code == 0
-    assert "paiv 0.1.0" in capsys.readouterr().out
+    assert "paiv 0.1.1" in capsys.readouterr().out
 
 
 def test_setup_yes_runs_unattended(monkeypatch, tmp_path, isolated):
@@ -82,6 +82,23 @@ def test_first_run_without_config_starts_setup(monkeypatch, tmp_path, isolated):
     captured = fake_wizard(monkeypatch, tmp_path)
     assert cli.main([]) == 0
     assert captured, "the wizard should run on first launch"
+
+
+def test_windowed_first_run_opens_console_setup(monkeypatch, tmp_path, isolated):
+    from pathlib import Path
+
+    monkeypatch.setattr(cli.config, "load_config", lambda path=None: config.default_config())
+    monkeypatch.setattr(cli, "_is_windowed", lambda: True)
+    monkeypatch.setattr(cli.paths, "console_executable", lambda: Path("/opt/paiv/paiv.exe"))
+    calls = []
+    monkeypatch.setattr(
+        cli,
+        "_popen_console",
+        lambda command: calls.append(command) or True,
+    )
+
+    assert cli.main([]) == 0
+    assert calls == [["/opt/paiv/paiv.exe", "setup", "--pause"]]
 
 
 def test_configured_default_toggles(monkeypatch, isolated):

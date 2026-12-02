@@ -102,6 +102,10 @@ jobs:
           }
           ./packaging/build-windows.ps1 @arguments
 
+      - name: Smoke-test Windows bundle
+        shell: pwsh
+        run: ./packaging/smoke-windows.ps1
+
       - uses: actions/upload-artifact@v4
         with:
           name: windows-release

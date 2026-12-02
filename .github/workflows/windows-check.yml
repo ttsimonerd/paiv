@@ -1,0 +1,44 @@
+name: Windows check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and smoke-test Windows bundle
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install build dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install . pyinstaller
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --no-progress -y
+
+      - name: Build Windows bundle
+        shell: pwsh
+        run: ./packaging/build-windows.ps1 -Version 0.1.1
+
+      - name: Smoke-test Windows bundle
+        shell: pwsh
+        run: ./packaging/smoke-windows.ps1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-check
+          path: |
+            dist/*-windows-x64-setup.exe
+            dist/*-windows-x64.zip
+          if-no-files-found: error

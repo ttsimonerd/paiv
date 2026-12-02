@@ -179,19 +179,19 @@ def _capture_check(
             )
         if not monitors:
             return Check("capture", STATUS_WARN, "no monitors reported")
-        return Check("capture", STATUS_OK, f"mss · {len(monitors)} monitor(s)")
+        return Check("capture", STATUS_OK, f"mss - {len(monitors)} monitor(s)")
     if env.capture_backend == platform_module.CAPTURE_BACKEND_PORTAL:
         available = [tool for tool in ("grim", "gnome-screenshot", "spectacle") if which(tool)]
         if available:
             return Check(
                 "capture",
                 STATUS_OK,
-                "Wayland · uses " + ", ".join(available),
+                "Wayland - uses " + ", ".join(available),
             )
         return Check(
             "capture",
             STATUS_FAIL,
-            "Wayland · no screenshot helper found",
+            "Wayland - no screenshot helper found",
             "Install grim (wlroots), gnome-screenshot (GNOME) or spectacle (KDE).",
         )
     return Check("capture", STATUS_FAIL, "no capture backend in this session")
@@ -250,7 +250,7 @@ def print_report(checks: Sequence[Check], stream=None) -> int:
     for check in checks:
         print(f"[{check.status:4}] {check.name:11} {check.detail}", file=output)
         if check.hint and check.status in {STATUS_WARN, STATUS_FAIL}:
-            print(f"          → {check.hint}", file=output)
+            print(f"          -> {check.hint}", file=output)
     failures = sum(1 for check in checks if check.status == STATUS_FAIL)
     print(file=output)
     if failures:

@@ -146,6 +146,15 @@ def test_log_privacy_accepts_the_real_format(tmp_path):
     assert check(checks, "logs").status == doctor.STATUS_OK
 
 
+def test_print_report_is_safe_for_windows_code_pages(tmp_path):
+    import io
+
+    checks = healthy_checks(tmp_path, client=FakeClient(model=False))
+    stream = io.StringIO()
+    doctor.print_report(checks, stream)
+    stream.getvalue().encode("cp1252")  # must not raise UnicodeEncodeError
+
+
 def test_print_report_exit_code_and_output(tmp_path, capsys):
     checks = healthy_checks(tmp_path)
     assert doctor.print_report(checks) == 0

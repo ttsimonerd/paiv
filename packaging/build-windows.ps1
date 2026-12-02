@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$Version = "0.1.0",
+    [string]$Version = "0.1.1",
     [string]$CertificatePath = "",
     [string]$CertificatePassword = ""
 )
@@ -40,6 +40,7 @@ if (-not $iscc) {
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
 
 $installer = "dist\paiv-$Version-windows-x64-setup.exe"
+$portableDir = "dist\paiv-$Version-windows-x64"
 $portable = "dist\paiv-$Version-windows-x64.zip"
 if (-not (Test-Path $installer)) { throw "Installer was not created: $installer" }
 
@@ -50,7 +51,14 @@ if ($CertificatePath) {
         -CertificatePassword $CertificatePassword
 }
 
-Compress-Archive -Path "dist\paiv\*" -DestinationPath $portable -Force
+if (Test-Path $portableDir) {
+    Remove-Item -LiteralPath $portableDir -Recurse -Force
+}
+New-Item -ItemType Directory -Path $portableDir | Out-Null
+Copy-Item -Path "dist\paiv\*" -Destination $portableDir -Recurse -Force
+Copy-Item -Path "packaging\windows\*.bat" -Destination $portableDir
+Copy-Item -Path "packaging\windows\README-WINDOWS.txt" -Destination $portableDir
+Compress-Archive -Path "$portableDir\*" -DestinationPath $portable -Force
 
 foreach ($file in @($installer, $portable)) {
     $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()

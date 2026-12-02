@@ -4,7 +4,7 @@
 set -eu
 
 cd "$(dirname "$0")/.."
-version="${PAIV_VERSION:-0.1.0}"
+version="${PAIV_VERSION:-0.1.1}"
 arch="${PAIV_DEB_ARCH:-$(dpkg --print-architecture)}"
 package="paiv_${version}_${arch}"
 stage="build/deb/${package}"

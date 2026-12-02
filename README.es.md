@@ -62,7 +62,9 @@ atajo. Si la versión está firmada, Windows muestra un editor verificado. Sin u
 certificado configurado no está firmada y SmartScreen puede mostrar *Windows
 protegió tu PC*; usa **Más información → Ejecutar de todos modos** solo después
 de comprobar el archivo `*.sha256` publicado con la versión. También hay un `.zip`
-portátil si prefieres no instalar.
+portátil si prefieres no instalar; incluye **Setup paiv.bat**, **Start paiv.bat**
+y **Diagnose paiv.bat**, que mantienen la ventana abierta para que puedas leer
+cualquier error.
 
 **Linux (Debian/Ubuntu/Mint):** descarga `paiv_<version>_amd64.deb` e instálalo
 con apt:
@@ -96,7 +98,11 @@ disponibles.
 
 ### 3. Opción portátil (sin Python)
 
-Si descargaste el `.zip` de Windows, extráelo y ejecuta `paiv.exe setup` una vez.
+Si descargaste el `.zip` de Windows, extrae **todo** el archivo y haz doble clic
+en `Setup paiv.bat` una vez. Después usa `Start paiv.bat` (o `paivw.exe`).
+`Diagnose paiv.bat` ejecuta `paiv doctor` y deja la ventana abierta. Los tres
+archivos `.bat` están junto a `paiv.exe` y `paivw.exe`.
+
 Si tienes una carpeta `dist/paiv/` en Linux, ejecuta una vez:
 
 ```sh
@@ -117,8 +123,15 @@ En Windows el ejecutable de bandeja es `paivw.exe`.
 
 ```sh
 cd paiv
-python3 -m paiv setup
+python3 -m paiv setup          # Linux
+py -3.12 -m paiv setup        # Windows, desde la raíz del repositorio
 ```
+
+En Windows también puedes hacer doble clic en `setup-windows.bat`, en la raíz
+del repositorio. Ejecuta el comando desde la carpeta del código; si lo ejecutas
+desde otra carpeta, Python no encuentra el paquete `paiv`. Si `python` es 3.14
+o posterior, usa `py -3.12`, porque PySide6 todavía no publica paquetes para
+3.14.
 
 El asistente:
 
@@ -345,17 +358,17 @@ Resultado:
 dist/paiv/paiv
 dist/paiv/paivw
 dist/paiv/_internal
-dist/paiv_0.1.0_amd64.deb
+dist/paiv_0.1.1_amd64.deb
 ```
 
 La compilación de Linux se probó aquí (unos **194 MB**). En Windows se usa el
 mismo spec de PyInstaller y Inno Setup 6:
 
 ```powershell
-./packaging/build-windows.ps1 -Version 0.1.0
+./packaging/build-windows.ps1 -Version 0.1.1
 ```
 
-Genera `dist/paiv-0.1.0-windows-x64-setup.exe` y el `.zip` portátil. El flujo de
+Genera `dist/paiv-0.1.1-windows-x64-setup.exe` y el `.zip` portátil. El flujo de
 GitHub Actions con etiquetas `v*` compila ambas plataformas y publica los
 archivos automáticamente; el `.exe` se compila en un runner Windows, no aquí.
 

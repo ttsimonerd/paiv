@@ -1,10 +1,10 @@
 ; Build the per-user paiv installer with Inno Setup 6.
 ; Build first with packaging/build-windows.ps1, then compile:
-;   ISCC.exe /DMyAppVersion=0.1.0 packaging\windows\paiv.iss
+;   ISCC.exe /DMyAppVersion=0.1.1 packaging\windows\paiv.iss
 
 #define MyAppName "paiv"
 #ifndef MyAppVersion
-  #define MyAppVersion "0.1.0"
+  #define MyAppVersion "0.1.1"
 #endif
 #define MyAppPublisher "ttsimonerd"
 #define MyAppURL "https://github.com/ttsimonerd/paiv"
@@ -48,10 +48,11 @@ Source: "..\..\dist\paiv\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdi
 [Icons]
 Name: "{autoprograms}\paiv"; Filename: "{app}\paivw.exe"
 Name: "{autoprograms}\paiv setup"; Filename: "{app}\paiv.exe"; Parameters: "setup"
+Name: "{autoprograms}\paiv doctor"; Filename: "{app}\paiv.exe"; Parameters: "doctor"
 Name: "{autodesktop}\paiv"; Filename: "{app}\paivw.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\paiv.exe"; Parameters: "setup"; Description: "Configure paiv (model and shortcut)"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\paiv.exe"; Parameters: "setup --pause"; Description: "Configure paiv (model and shortcut)"; Flags: postinstall nowait skipifsilent runasoriginaluser
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}"

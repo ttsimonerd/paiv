@@ -47,7 +47,8 @@ was signed, Windows shows a verified publisher. Without a configured
 certificate it is unsigned and SmartScreen may show *Windows protected your PC*;
 use **More info → Run anyway** only after checking the `*.sha256` file published
 with the release. A portable `.zip` is published too if you prefer not to
-install.
+install; it includes **Setup paiv.bat**, **Start paiv.bat** and
+**Diagnose paiv.bat**, which keep their windows open so errors are readable.
 
 **Linux (Debian/Ubuntu/Mint):** download `paiv_<version>_amd64.deb` and install
 it with apt:
@@ -80,7 +81,11 @@ installation method; the portable and source options below remain available.
 
 ### Option B — portable build (no Python)
 
-If you downloaded the Windows `.zip`, extract it and run `paiv.exe setup` once.
+If you downloaded the Windows `.zip`, extract the **whole** archive and
+double-click `Setup paiv.bat` once. Then start it with `Start paiv.bat` (or
+`paivw.exe`). `Diagnose paiv.bat` runs `paiv doctor` and leaves the window open.
+The three `.bat` files are next to `paiv.exe` and `paivw.exe`.
+
 If you have a built `dist/paiv/` folder on Linux, run once:
 
 ```sh
@@ -96,14 +101,21 @@ start paiv with:
 ```
 
 Keep the whole `dist/paiv/` folder together; `paiv` and `paivw` share its
-`_internal` directory.
+`_internal` directory. The portable Windows zip is self-contained in the same
+way: do not move the executables away from `_internal`.
 
 ### Option C — from source
 
 ```sh
 cd paiv
-python3 -m paiv setup
+python3 -m paiv setup          # Linux
+py -3.12 -m paiv setup        # Windows, from the repository root
 ```
+
+On Windows you can also double-click `setup-windows.bat` in the repository
+root. The command must be run from the checkout itself; otherwise Python
+cannot find the `paiv` package. If `python` is Python 3.14 or newer, use
+`py -3.12`, because PySide6 does not publish wheels for 3.14 yet.
 
 The wizard checks this computer, verifies Ollama, picks a compatible Python,
 creates a private environment (about 130 MB, one time), downloads the model you
@@ -299,7 +311,7 @@ Output:
 dist/paiv/paiv       # setup and CLI
 dist/paiv/paivw      # tray daemon
 dist/paiv/_internal  # shared Qt/Python libraries
-dist/paiv_0.1.0_amd64.deb
+dist/paiv_0.1.1_amd64.deb
 ```
 
 The Linux build was produced and run here (about **194 MB** on disk). The two
@@ -310,11 +322,11 @@ daemon, region capture, follow-ups, the context budget, settings, autostart and
 On Windows, build with the same PyInstaller spec and Inno Setup 6:
 
 ```powershell
-./packaging/build-windows.ps1 -Version 0.1.0
+./packaging/build-windows.ps1 -Version 0.1.1
 ```
 
-That produces `dist/paiv-0.1.0-windows-x64-setup.exe` and a portable
-`dist/paiv-0.1.0-windows-x64.zip`. The `v*` GitHub Actions workflow builds both
+That produces `dist/paiv-0.1.1-windows-x64-setup.exe` and a portable
+`dist/paiv-0.1.1-windows-x64.zip`. The `v*` GitHub Actions workflow builds both
 platforms and publishes the assets automatically; Windows binaries are built on
 a Windows runner, not cross-compiled here.
 
@@ -368,6 +380,9 @@ For a standalone build use `dist/paiv/paiv doctor`.
 | The overlay appears in a screenshot | Wait a moment and retry. It hides before capture; a slow compositor can need longer. |
 | Answers are slow | Expected on CPU-only machines. Choose the 2B model with `paiv config --model qwen3-vl:2b-instruct` or the settings card. A working GPU/Vulkan setup in Ollama can help; it was not verified on this project's test machine. |
 | “Run `paiv setup` first” | The GUI packages are missing from this interpreter. Use the launcher path printed by setup, not a bare `python3`. |
+| Windows setup closes immediately | Use 0.1.1 or newer. With an older portable zip, open Command Prompt in its folder and run `paiv.exe setup`, or use `Setup paiv.bat`, so the error stays visible. |
+| Windows app opens a traceback or no tray icon appears | Run `Diagnose paiv.bat` (or `paiv.exe doctor` from Command Prompt) and check `%LOCALAPPDATA%\paiv\logs\paiv.log`. Upgrade to 0.1.1 or newer; 0.1.0 could close setup on a non-UTF-8 console. |
+| `python -m paiv` says “No module named paiv” | Run it from the repository root, not from your home folder. On Windows use `py -3.12 -m paiv setup` or `setup-windows.bat`. |
 
 Logs: `~/.local/state/paiv/logs/paiv.log`.
 

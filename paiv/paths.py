@@ -53,6 +53,16 @@ def daemon_executable() -> Path:
     return companion if companion.is_file() else current
 
 
+def console_executable() -> Path:
+    """The console companion, used to open setup from the windowed app."""
+    current = Path(sys.executable)
+    if not is_frozen():
+        return current
+    name = "paiv.exe" if is_windows() else "paiv"
+    companion = current.with_name(name)
+    return companion if companion.is_file() else current
+
+
 def _env_path(name: str) -> Path | None:
     value = os.environ.get(name)
     if not value:

@@ -71,7 +71,14 @@ class Prompter:
     # -- writing --------------------------------------------------------
 
     def write(self, text: str = "", *, newline: bool = True) -> None:
-        self.writer.write(text + ("\n" if newline else ""))
+        output = text + ("\n" if newline else "")
+        try:
+            self.writer.write(output)
+        except UnicodeEncodeError:
+            # Older Windows code pages cannot represent every typographic
+            # character. Show a replacement instead of aborting setup.
+            encoding = getattr(self.writer, "encoding", None) or "ascii"
+            self.writer.write(output.encode(encoding, "replace").decode(encoding, "replace"))
         self.writer.flush()
 
     def _styled(self, text: str, code: str) -> str:
@@ -80,7 +87,7 @@ class Prompter:
     def title(self, text: str) -> None:
         self.write()
         self.write(self._styled(text, BOLD))
-        self.write(self._styled("─" * min(len(text), 72), DIM))
+        self.write(self._styled("-" * min(len(text), 72), DIM))
 
     def step(self, number: int, total: int, text: str) -> None:
         self.write()
@@ -106,6 +113,15 @@ class Prompter:
 
     def bullet(self, text: str) -> None:
         self.write(f"  - {text}")
+
+    def pause(self, message: str = "Press Enter to close this window.") -> None:
+        """Hold a console opened by the installer so errors stay readable."""
+        if sys.stdin is None:
+            return
+        try:
+            self.input_fn(f"  {message} ")
+        except (EOFError, OSError, KeyboardInterrupt):
+            pass
 
     def write_live(self, text: str, *, final: bool = False) -> None:
         """Rewrite one line in place, or print it once when not a terminal."""
