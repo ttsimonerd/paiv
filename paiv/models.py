@@ -16,6 +16,14 @@ from dataclasses import dataclass
 from .config import DEFAULT_MODEL
 
 
+#: Canonical names for the models paiv knows about.  Keeping these as constants
+#: avoids typos and makes it easy to change a tag in one place.
+MODEL_QWEN3_VL_4B = "qwen3-vl:4b-instruct"
+MODEL_QWEN3_VL_2B = "qwen3-vl:2b-instruct"
+MODEL_QWEN2_5_VL_7B = "qwen2.5vl:7b"
+MODEL_QWEN3_VL_8B = "qwen3-vl:8b-instruct"
+
+
 @dataclass(frozen=True)
 class VisionModel:
     name: str
@@ -31,7 +39,7 @@ class VisionModel:
 
 MODEL_CATALOG: tuple[VisionModel, ...] = (
     VisionModel(
-        name=DEFAULT_MODEL,
+        name=MODEL_QWEN3_VL_4B,
         label="Qwen3-VL 4B",
         disk_gb=3.3,
         ram_gb=4.5,
@@ -39,7 +47,7 @@ MODEL_CATALOG: tuple[VisionModel, ...] = (
         note="Recommended: reads forms and UI text well, 4/4 on the test questionnaire.",
     ),
     VisionModel(
-        name="qwen3-vl:2b-instruct",
+        name=MODEL_QWEN3_VL_2B,
         label="Qwen3-VL 2B",
         disk_gb=1.9,
         ram_gb=3.0,
@@ -47,7 +55,7 @@ MODEL_CATALOG: tuple[VisionModel, ...] = (
         note="About twice as fast, slightly less accurate; best on 8 GB machines.",
     ),
     VisionModel(
-        name="qwen2.5vl:7b",
+        name=MODEL_QWEN2_5_VL_7B,
         label="Qwen2.5-VL 7B",
         disk_gb=6.0,
         ram_gb=7.5,
@@ -55,7 +63,7 @@ MODEL_CATALOG: tuple[VisionModel, ...] = (
         note="Best at small or dense text; needs a lot of free memory.",
     ),
     VisionModel(
-        name="qwen3-vl:8b-instruct",
+        name=MODEL_QWEN3_VL_8B,
         label="Qwen3-VL 8B",
         disk_gb=6.6,
         ram_gb=9.0,
@@ -95,12 +103,12 @@ def recommend_model(total_ram_gb: float | None) -> VisionModel:
     if total_ram_gb is None:
         return _BY_NAME[DEFAULT_MODEL]
     if total_ram_gb >= 24.0:
-        return _BY_NAME["qwen3-vl:8b-instruct"]
+        return _BY_NAME[MODEL_QWEN3_VL_8B]
     if total_ram_gb >= 12.0:
         return _BY_NAME[DEFAULT_MODEL]
     if total_ram_gb >= 6.0:
-        return _BY_NAME["qwen3-vl:2b-instruct"]
-    return _BY_NAME["qwen3-vl:2b-instruct"]
+        return _BY_NAME[MODEL_QWEN3_VL_2B]
+    return _BY_NAME[MODEL_QWEN3_VL_2B]
 
 
 def free_ram_warning(model: VisionModel, total_ram_gb: float | None) -> str | None:

@@ -46,6 +46,12 @@ def describe_exception(exc: BaseException, *, model: str) -> str:
             )
         return f"Ollama returned HTTP {exc.status}. Try again, or check `paiv doctor`."
     if isinstance(exc, OllamaAPIError):
+        message = str(exc).lower()
+        if "not found" in message or "model" in message:
+            return (
+                f"The model “{model}” isn't installed. Run `paiv setup` (or "
+                f"`ollama pull {model}`) and try again."
+            )
         return "Ollama could not answer this request. Try a shorter instruction."
     if isinstance(exc, OllamaProtocolError):
         return (

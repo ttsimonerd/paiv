@@ -309,6 +309,15 @@ class Wizard:
         installed = {
             models.normalize_model_name(name) for name in (self.ollama.models if self.ollama else ())
         }
+        # Warn clearly when the configured model is not actually installed.
+        # Never silently assume it exists; the user may have set a tag that
+        # Ollama does not have (e.g. a typo or a different tag pulled by hand).
+        if self.cfg.model and models.normalize_model_name(self.cfg.model) not in installed:
+            self.p.warn(
+                f"Your configured model {self.cfg.model!r} is not installed in Ollama. "
+                f"It will be offered for download below, or run "
+                f"`ollama pull {self.cfg.model}` first."
+            )
         recommended = models.recommend_model(self.env.total_ram_gb)
         catalog = list(models.catalog())
         if (

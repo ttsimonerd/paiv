@@ -134,6 +134,19 @@ class _Daemon(QObject):
             print("paiv is already starting; try again in a moment.", file=sys.stderr)
             return 1
 
+        # Check that the configured model is actually installed in Ollama.
+        # Never silently assume it exists; Ollama may not have the tag (for
+        # example after a manual `ollama run` of a different tag).
+        try:
+            if not self.client.has_model(self.cfg.model):
+                logging_setup.log_event("daemon.model_missing", model=self.cfg.model)
+                _print(
+                    f"paiv: model {self.cfg.model!r} is not installed in Ollama. "
+                    f"Run `paiv setup` or `ollama pull {self.cfg.model}`."
+                )
+        except OllamaError as exc:
+            logging_setup.log_error("daemon.model_check.error", exc)
+
         try:
             self._connect()
             self.server.start()
