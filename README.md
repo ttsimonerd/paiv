@@ -4,7 +4,9 @@
 
 Press a shortcut (or click the small tray icon), ask a question about what is
 on your screen, and read the answer in a floating card. Everything runs on
-your computer: **no account, no API key, no cloud, no saved history.**
+your computer: **no account, no API key, no saved history.** Local models are
+the default; paiv can also use Ollama's optional cloud models through your own
+signed-in Ollama server.
 
 paiv is a thin desktop layer over local vision models served by
 [Ollama](https://ollama.com). Screenshots are captured in memory, sent only to
@@ -312,6 +314,25 @@ prompts, answers, screenshots or usage timestamps.
 
 ---
 
+## Cloud models (optional)
+
+paiv can also use Ollama's cloud models, for example `gemma4:31b-cloud`. They
+run in Ollama's cloud but are still reached through your own local Ollama
+server, so paiv keeps talking only to `127.0.0.1`.
+
+1. Sign in on the machine that runs Ollama: `ollama signin`.
+2. Check that the model answers: `ollama run gemma4:31b-cloud "hello"`.
+3. Choose it in `paiv setup`, in the tray settings card, or with
+   `paiv config --model gemma4:31b-cloud`.
+
+Cloud models are not downloaded, so `ollama list` does not show them and paiv
+does not run `ollama pull` for them. They need internet access, a current
+Ollama and available cloud credits. If a request fails with an authorization
+or “not found” error, run `ollama signin` again and confirm the tag with
+`ollama run <tag>`.
+
+---
+
 ## Wayland
 
 Wayland does not let an application grab a global shortcut or read the screen
@@ -337,7 +358,9 @@ These are design invariants, not promises:
 
 - The only network destination is **`http://127.0.0.1:11434`** (Ollama).
   Remote Ollama URLs are rejected by the config validator and the client.
-  The model download in setup is performed by Ollama itself.
+  The model download in setup is performed by Ollama itself. If you choose an
+  Ollama cloud model, Ollama's own process forwards the request to
+  `ollama.com`; paiv still contacts only loopback.
 - **No saved history.** While the card is open, follow-up questions reuse one
   in-memory screenshot and message list so you can ask again without a new
   capture. They are dropped when the card is hidden, cleared, the model changes,
@@ -389,7 +412,7 @@ Output:
 dist/paiv/paiv       # setup and CLI
 dist/paiv/paivw      # tray daemon
 dist/paiv/_internal  # shared Qt/Python libraries
-dist/paiv_0.1.1_amd64.deb
+dist/paiv_0.1.4_amd64.deb
 ```
 
 The Linux build was produced and run here (about **194 MB** on disk). The two
@@ -400,11 +423,11 @@ daemon, region capture, follow-ups, the context budget, settings, autostart and
 On Windows, build with the same PyInstaller spec and Inno Setup 6:
 
 ```powershell
-./packaging/build-windows.ps1 -Version 0.1.1
+./packaging/build-windows.ps1 -Version 0.1.4
 ```
 
-That produces `dist/paiv-0.1.1-windows-x64-setup.exe` and a portable
-`dist/paiv-0.1.1-windows-x64.zip`. The `v*` GitHub Actions workflow builds both
+That produces `dist/paiv-0.1.4-windows-x64-setup.exe` and a portable
+`dist/paiv-0.1.4-windows-x64.zip`. The `v*` GitHub Actions workflow builds both
 platforms and publishes the assets automatically; Windows binaries are built on
 a Windows runner, not cross-compiled here.
 
@@ -451,6 +474,8 @@ For a standalone build use `dist/paiv/paiv doctor`.
 | Region button is unavailable | Wayland cannot crop a region from the desktop. Use the whole-screen capture or run an X11 session. |
 | “Ollama isn't running” | Open the Ollama app or run `ollama serve`, then try again. |
 | “The model isn't installed” | Run `paiv setup`, or `ollama pull <model>`. |
+| Cloud-model errors | Run `ollama signin` on the machine that runs Ollama and check the tag with `ollama run <tag>`. Cloud models need internet, a current Ollama and available credits; `ollama pull` is not needed. |
+| “Could not take a screenshot” on X11 | mss could not read the display; paiv retries with `gnome-screenshot`, `spectacle` or `grim`. Install one (`sudo apt install gnome-screenshot`), start paiv inside the graphical session, then try again. |
 | `paiv: the global shortcut could not be registered` | Use `paiv toggle` from a terminal, or change the shortcut with `paiv config --hotkey ...` or the tray settings card. |
 | A saved hotkey failed | The settings card reports the error and restores the previous working shortcut. |
 | Follow-up answers seem unrelated | Hide and reopen the card, or press **Clear**, to start a fresh screenshot and conversation. Changing the model also clears it. |

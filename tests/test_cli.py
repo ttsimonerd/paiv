@@ -48,7 +48,7 @@ def test_version_flag(capsys):
     with pytest.raises(SystemExit) as info:
         cli.main(["--version"])
     assert info.value.code == 0
-    assert "paiv 0.1.1" in capsys.readouterr().out
+    assert "paiv 0.1.4" in capsys.readouterr().out
 
 
 def test_setup_yes_runs_unattended(monkeypatch, tmp_path, isolated):

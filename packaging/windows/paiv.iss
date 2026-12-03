@@ -1,10 +1,10 @@
 ; Build the per-user paiv installer with Inno Setup 6.
 ; Build first with packaging/build-windows.ps1, then compile:
-;   ISCC.exe /DMyAppVersion=0.1.1 packaging\windows\paiv.iss
+;   ISCC.exe /DMyAppVersion=0.1.4 packaging\windows\paiv.iss
 
 #define MyAppName "paiv"
 #ifndef MyAppVersion
-  #define MyAppVersion "0.1.1"
+  #define MyAppVersion "0.1.4"
 #endif
 #define MyAppPublisher "ttsimonerd"
 #define MyAppURL "https://github.com/ttsimonerd/paiv"

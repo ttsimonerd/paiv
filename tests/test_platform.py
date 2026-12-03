@@ -93,3 +93,21 @@ def test_list_monitors_on_this_display():
         assert monitor.height > 0
         assert monitor.index >= 1
         assert "x" in monitor.geometry
+
+
+def test_ollama_signed_in_finds_a_home_key(tmp_path, monkeypatch):
+    monkeypatch.setattr(paiv_platform.sys, "platform", "linux")
+    key = tmp_path / ".ollama" / "id_ed25519.pub"
+    key.parent.mkdir()
+    key.write_text("ssh-ed25519 AAAA fake", encoding="utf-8")
+    assert paiv_platform.ollama_signed_in({"HOME": str(tmp_path)}) is True
+
+
+def test_ollama_signed_in_reports_a_missing_key(tmp_path, monkeypatch):
+    monkeypatch.setattr(paiv_platform.sys, "platform", "darwin")
+    assert paiv_platform.ollama_signed_in({"HOME": str(tmp_path)}) is False
+
+
+def test_ollama_signed_in_is_unknown_without_a_home(monkeypatch):
+    monkeypatch.setattr(paiv_platform.sys, "platform", "darwin")
+    assert paiv_platform.ollama_signed_in({}) is None

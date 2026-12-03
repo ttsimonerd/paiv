@@ -316,7 +316,11 @@ class Wizard:
         # Warn clearly when the configured model is not actually installed.
         # Never silently assume it exists; the user may have set a tag that
         # Ollama does not have (e.g. a typo or a different tag pulled by hand).
-        if self.cfg.model and models.normalize_model_name(self.cfg.model) not in installed:
+        if (
+            self.cfg.model
+            and not models.is_cloud_model(self.cfg.model)
+            and models.normalize_model_name(self.cfg.model) not in installed
+        ):
             self.p.warn(
                 f"Your configured model {self.cfg.model!r} is not installed in Ollama. "
                 f"It will be offered for download below, or run "
@@ -364,6 +368,11 @@ class Wizard:
                 f"{entry.label} runs in Ollama's cloud. "
                 "Make sure you are signed in with `ollama signin`."
             )
+            if platform_module.ollama_signed_in() is False:
+                self.p.warn(
+                    "Ollama does not look signed in on this machine yet. Run "
+                    f"`ollama signin`, then `ollama run {entry.name} \"hello\"` to check."
+                )
             if not self.p.ask_yes_no(
                 f"Use {entry.label} now?", default=True
             ):
@@ -561,6 +570,8 @@ class Wizard:
         if self.launcher is not None:
             self.p.plain(f"Try it:  {self.launcher}")
         self.p.write()
+        if models.is_cloud_model(self.model):
+            self.p.dim("  Cloud models need usage credits: https://ollama.com/plans.")
         if self.env.total_ram_gb is not None and self.env.total_ram_gb < 8.0:
             self.p.dim("  Expect slow answers on this machine; the smallest model helps.")
         else:

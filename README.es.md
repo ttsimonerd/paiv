@@ -5,7 +5,9 @@
 paiv es un asistente de pantalla que vive en la **bandeja del sistema**. Pulsas
 un atajo, haces una pregunta sobre lo que se ve en pantalla y recibes la respuesta
 en una tarjeta flotante. Todo ocurre en tu ordenador: **sin cuenta, sin clave de
-API, sin nube y sin historial guardado**.
+API y sin historial guardado**. Los modelos locales son lo habitual; paiv también
+puede usar los modelos en la nube de Ollama a través de tu propio servidor Ollama
+con sesión iniciada.
 
 Usa modelos de visión locales servidos por [Ollama](https://ollama.com). Las
 capturas se mantienen en memoria, se envían solo a `127.0.0.1` y se descartan al
@@ -280,6 +282,26 @@ instrucciones, respuestas, capturas ni fechas de uso.
 
 ---
 
+## Modelos en la nube (opcional)
+
+paiv también puede usar los modelos en la nube de Ollama, por ejemplo
+`gemma4:31b-cloud`. Se ejecutan en la nube de Ollama, pero se accede a ellos a
+través de tu propio servidor Ollama local, así que paiv solo habla con
+`127.0.0.1`.
+
+1. Inicia sesión en la máquina que ejecuta Ollama: `ollama signin`.
+2. Comprueba que el modelo responde: `ollama run gemma4:31b-cloud "hola"`.
+3. Elígelo en `paiv setup`, en la tarjeta de ajustes o con
+   `paiv config --model gemma4:31b-cloud`.
+
+Los modelos en la nube no se descargan, así que no aparecen en `ollama list` y
+paiv no ejecuta `ollama pull` para ellos. Necesitan internet, una versión
+reciente de Ollama y créditos disponibles. Si una petición falla con un error de
+autorización o de “no encontrado”, ejecuta `ollama signin` de nuevo y confirma
+la etiqueta con `ollama run <etiqueta>`.
+
+---
+
 ## Wayland
 
 Wayland no permite que una aplicación capture un atajo global ni lea la pantalla
@@ -306,7 +328,9 @@ Son invariantes de diseño, no promesas:
 
 - El único destino de red es **`http://127.0.0.1:11434`** (Ollama). Las URL
   remotas se rechazan en la validación y en el cliente. La descarga del modelo
-  la realiza Ollama.
+  la realiza Ollama. Si eliges un modelo en la nube, el propio proceso de Ollama
+  reenvía la petición a `ollama.com`; paiv sigue contactando solo con la
+  dirección local.
 - **No hay historial guardado.** Mientras la tarjeta está abierta, las preguntas
   de seguimiento reutilizan una captura y una lista de mensajes en memoria. Se
   descartan al ocultar, borrar, cambiar de modelo o salir. Nada se escribe en
@@ -358,17 +382,17 @@ Resultado:
 dist/paiv/paiv
 dist/paiv/paivw
 dist/paiv/_internal
-dist/paiv_0.1.1_amd64.deb
+dist/paiv_0.1.4_amd64.deb
 ```
 
 La compilación de Linux se probó aquí (unos **194 MB**). En Windows se usa el
 mismo spec de PyInstaller y Inno Setup 6:
 
 ```powershell
-./packaging/build-windows.ps1 -Version 0.1.1
+./packaging/build-windows.ps1 -Version 0.1.4
 ```
 
-Genera `dist/paiv-0.1.1-windows-x64-setup.exe` y el `.zip` portátil. El flujo de
+Genera `dist/paiv-0.1.4-windows-x64-setup.exe` y el `.zip` portátil. El flujo de
 GitHub Actions con etiquetas `v*` compila ambas plataformas y publica los
 archivos automáticamente; el `.exe` se compila en un runner Windows, no aquí.
 
@@ -415,6 +439,8 @@ En el paquete independiente usa `dist/paiv/paiv doctor`.
 | La captura de región no está disponible | Wayland no permite recortar una región. Usa la captura completa o inicia una sesión X11. |
 | “Ollama isn't running” | Abre Ollama o ejecuta `ollama serve`. |
 | “The model isn't installed” | Ejecuta `paiv setup` o `ollama pull <modelo>`. |
+| Errores con un modelo en la nube | Ejecuta `ollama signin` en la máquina que ejecuta Ollama y comprueba la etiqueta con `ollama run <etiqueta>`. Necesita internet, Ollama actualizado y créditos; `ollama pull` no hace falta. |
+| “Could not take a screenshot” en X11 | mss no pudo leer la pantalla; paiv reintenta con `gnome-screenshot`, `spectacle` o `grim`. Instala uno (`sudo apt install gnome-screenshot`), asegúrate de que paiv se inicia dentro de la sesión gráfica y vuelve a intentarlo. |
 | El atajo guardado falla | La tarjeta de ajustes muestra el error y restaura el atajo anterior. |
 | Las respuestas de seguimiento no tienen relación | Oculta y abre la tarjeta, o pulsa **Clear**, para empezar con una captura nueva. Cambiar de modelo también borra el contexto. |
 | Wayland: “Screen capture failed” | Instala `grim`, `gnome-screenshot` o `spectacle`. |

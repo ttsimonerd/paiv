@@ -165,3 +165,23 @@ def test_print_report_exit_code_and_output(tmp_path, capsys):
     broken = healthy_checks(tmp_path, client=FakeClient(model=False))
     assert doctor.print_report(broken) == 1
     assert "check(s) failed." in capsys.readouterr().out
+
+
+def test_cloud_model_is_ok_when_signed_in(tmp_path, monkeypatch):
+    monkeypatch.setattr(platform_module, "ollama_signed_in", lambda *a, **k: True)
+    cfg = make_config()
+    cfg.model = "gemma4:31b-cloud"
+    checks = healthy_checks(tmp_path, cfg=cfg)
+    model = check(checks, "model")
+    assert model.status == doctor.STATUS_OK
+    assert "cloud" in model.detail
+
+
+def test_cloud_model_warns_when_ollama_is_not_signed_in(tmp_path, monkeypatch):
+    monkeypatch.setattr(platform_module, "ollama_signed_in", lambda *a, **k: False)
+    cfg = make_config()
+    cfg.model = "gemma4:31b-cloud"
+    checks = healthy_checks(tmp_path, cfg=cfg)
+    model = check(checks, "model")
+    assert model.status == doctor.STATUS_WARN
+    assert "ollama signin" in model.hint

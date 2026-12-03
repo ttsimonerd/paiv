@@ -16,6 +16,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -93,7 +94,24 @@ def capture_screen(
     """Capture a monitor or an explicit region and return it in memory."""
     resolved = backend if backend is not None else detect_environment().capture_backend
     if resolved == CAPTURE_BACKEND_MSS:
-        return _capture_mss(setting, cursor, region, mss_factory)
+        try:
+            return _capture_mss(setting, cursor, region, mss_factory)
+        except CaptureError:
+            # mss talks to X11 directly and fails on some desktops (XWayland,
+            # odd Xauthority setups, locked sessions). On a real Linux desktop
+            # the session's own screenshot tool usually still works, so try
+            # that before giving up. Tests inject mss_factory and keep the
+            # plain mss error; region requests must not silently widen.
+            if (
+                mss_factory is None
+                and region is None
+                and sys.platform.startswith("linux")
+            ):
+                try:
+                    return _capture_external(which=which, runner=runner)
+                except CaptureError:
+                    pass
+            raise
     if resolved == CAPTURE_BACKEND_PORTAL:
         if region is not None:
             raise CaptureError(
@@ -132,9 +150,11 @@ def _capture_mss(
     except CaptureError:
         raise
     except Exception as exc:  # mss raises display/backend-specific errors
+        detail = str(exc).strip()
+        detail = f"{type(exc).__name__}: {detail[:160]}" if detail else type(exc).__name__
         raise CaptureError(
             "Could not take a screenshot. Make sure the desktop session is running "
-            f"and paiv can access the display ({type(exc).__name__})."
+            f"and paiv can access the display ({detail})."
         ) from None
 
 

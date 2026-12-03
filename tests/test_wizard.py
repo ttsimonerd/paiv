@@ -314,3 +314,26 @@ def test_hotkey_test_can_be_disabled(tmp_path, installed, monkeypatch):
 
     assert result.completed is True
     assert "skipping the press test" in output
+
+
+def test_configured_cloud_model_is_not_reported_as_missing(
+    tmp_path, installed, monkeypatch
+):
+    monkeypatch.setattr(platform, "ollama_signed_in", lambda *args, **kwargs: True)
+    client = FakeClient(models=(config.DEFAULT_MODEL,))
+    result, output, config_path = run_setup(
+        tmp_path,
+        client=client,
+        config_payload={
+            "model": "gemma4:31b-cloud",
+            "hotkey": "ctrl+alt+k",
+            "wizard_completed": True,
+        },
+    )
+
+    assert result.completed is True
+    assert "is not installed in Ollama" not in output
+    assert "runs in Ollama's cloud" in output
+    assert client.pulled == [], "a cloud model must not be downloaded"
+    saved = json.loads(config_path.read_text(encoding="utf-8"))
+    assert saved["model"] == "gemma4:31b-cloud"

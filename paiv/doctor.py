@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Callable, Sequence
 
 from . import config as config_module
-from . import hotkey, ipc, logging_setup, paths, platform as platform_module
+from . import hotkey, ipc, logging_setup, models, paths, platform as platform_module
 from .ollama_client import OllamaClient, OllamaError
 from .wizard import checks as wizard_checks
 from .wizard import install_python
@@ -135,24 +135,44 @@ def run_checks(
         os_checks.append(Check("model", STATUS_SKIP, "not checked: Ollama is down"))
     else:
         os_checks.append(Check("ollama", STATUS_OK, f"version {ollama_version} at {loaded.ollama_url}"))
-        try:
-            installed = ollama.has_model(loaded.model)
-        except OllamaError as exc:
-            os_checks.append(
-                Check("model", STATUS_WARN, f"could not check ({type(exc).__name__})")
-            )
-        else:
-            if installed:
-                os_checks.append(Check("model", STATUS_OK, loaded.model))
+        if models.is_cloud_model(loaded.model):
+            if platform_module.ollama_signed_in() is False:
+                os_checks.append(
+                    Check(
+                        "model",
+                        STATUS_WARN,
+                        f"{loaded.model} is a cloud model and Ollama is not signed in",
+                        "Run `ollama signin` on this machine, then check the tag "
+                        "with `ollama run <tag>`.",
+                    )
+                )
             else:
                 os_checks.append(
                     Check(
                         "model",
-                        STATUS_FAIL,
-                        f"{loaded.model} is not installed",
-                        f"Run `ollama pull {loaded.model}`, or `paiv setup`.",
+                        STATUS_OK,
+                        f"{loaded.model} (cloud model; needs Ollama usage credits)",
                     )
                 )
+        else:
+            try:
+                installed = ollama.has_model(loaded.model)
+            except OllamaError as exc:
+                os_checks.append(
+                    Check("model", STATUS_WARN, f"could not check ({type(exc).__name__})")
+                )
+            else:
+                if installed:
+                    os_checks.append(Check("model", STATUS_OK, loaded.model))
+                else:
+                    os_checks.append(
+                        Check(
+                            "model",
+                            STATUS_FAIL,
+                            f"{loaded.model} is not installed",
+                            f"Run `ollama pull {loaded.model}`, or `paiv setup`.",
+                        )
+                    )
 
     os_checks.append(_capture_check(environment, monitor_lister, which))
     os_checks.append(_hotkey_check(loaded, environment))

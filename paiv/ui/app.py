@@ -15,7 +15,7 @@ from PySide6.QtCore import QObject, QTimer
 from PySide6.QtGui import QCursor
 
 from .. import __version__, autostart, config as config_module
-from .. import hotkey, ipc, logging_setup, platform as platform_module
+from .. import hotkey, ipc, logging_setup, platform as platform_module, models
 from ..conversation import Conversation
 from ..ollama_client import OllamaClient, OllamaError
 from .coach import TrayCoach
@@ -137,15 +137,27 @@ class _Daemon(QObject):
         # Check that the configured model is actually installed in Ollama.
         # Never silently assume it exists; Ollama may not have the tag (for
         # example after a manual `ollama run` of a different tag).
+        # Cloud models run in Ollama's cloud and are not listed by `ollama list`,
+        # so we skip the check for them — the user is expected to have signed in.
         try:
-            if not self.client.has_model(self.cfg.model):
-                logging_setup.log_event("daemon.model_missing", model=self.cfg.model)
-                _print(
-                    f"paiv: model {self.cfg.model!r} is not installed in Ollama. "
-                    f"Run `paiv setup` or `ollama pull {self.cfg.model}`."
-                )
+            if not models.is_cloud_model(self.cfg.model):
+                if not self.client.has_model(self.cfg.model):
+                    logging_setup.log_event("daemon.model_missing", model=self.cfg.model)
+                    _print(
+                        f"paiv: model {self.cfg.model!r} is not installed in Ollama. "
+                        f"Run `paiv setup` or `ollama pull {self.cfg.model}`."
+                    )
         except OllamaError as exc:
             logging_setup.log_error("daemon.model_check.error", exc)
+
+        if models.is_cloud_model(self.cfg.model) and (
+            platform_module.ollama_signed_in() is False
+        ):
+            logging_setup.log_event("daemon.cloud_not_signed_in", model=self.cfg.model)
+            _print(
+                f"paiv: {self.cfg.model!r} runs in Ollama's cloud; sign in with "
+                "`ollama signin` on this machine before the first request."
+            )
 
         try:
             self._connect()

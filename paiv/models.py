@@ -9,7 +9,7 @@ user knows what a choice costs. ``min_ram_gb`` is the total system RAM below
 which the model is not offered as the recommended default.
 
 Cloud models are available through a signed-in local Ollama server.
-These run in Ollama's cloud and require `ollama signin` first.
+These run in Ollama's cloud and require `ollama signin` plus usage credits.
 """
 
 from __future__ import annotations
@@ -30,7 +30,6 @@ MODEL_QWEN3_VL_8B = "qwen3-vl:8b-instruct"
 #: These models run in Ollama's cloud and are accessed through localhost:11434
 #: after signing in with `ollama signin`.
 MODEL_CLOUD_GEMMA_4_31B = "gemma4:31b-cloud"
-MODEL_CLOUD_GEMMA_4_31B_ALT = "gemma4:31b"
 MODEL_CLOUD_GPT_OSS_120B = "gpt-oss:120b-cloud"
 MODEL_CLOUD_QWEN3_CODER_480B = "qwen3-coder:480b-cloud"
 
@@ -155,7 +154,7 @@ def get_cloud_models() -> tuple[VisionModel, ...]:
             disk_gb=0.0,
             ram_gb=0.0,
             min_ram_gb=0.0,
-            note="Runs in Ollama's cloud; requires `ollama signin` first.",
+            note="Runs in Ollama's cloud; needs `ollama signin` and usage credits.",
         ),
         VisionModel(
             name=MODEL_CLOUD_GPT_OSS_120B,
@@ -163,7 +162,7 @@ def get_cloud_models() -> tuple[VisionModel, ...]:
             disk_gb=0.0,
             ram_gb=0.0,
             min_ram_gb=0.0,
-            note="Runs in Ollama's cloud; requires `ollama signin` first.",
+            note="Runs in Ollama's cloud; needs `ollama signin` and usage credits.",
         ),
         VisionModel(
             name=MODEL_CLOUD_QWEN3_CODER_480B,
@@ -171,6 +170,6 @@ def get_cloud_models() -> tuple[VisionModel, ...]:
             disk_gb=0.0,
             ram_gb=0.0,
             min_ram_gb=0.0,
-            note="Runs in Ollama's cloud; requires `ollama signin` first.",
+            note="Runs in Ollama's cloud; needs `ollama signin` and usage credits.",
         ),
     )

@@ -29,7 +29,7 @@ jobs:
 
       - name: Build Windows bundle
         shell: pwsh
-        run: ./packaging/build-windows.ps1 -Version 0.1.1
+        run: ./packaging/build-windows.ps1 -Version 0.1.4
 
       - name: Smoke-test Windows bundle
         shell: pwsh

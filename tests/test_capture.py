@@ -142,3 +142,53 @@ def test_cursor_position_is_optional(monkeypatch):
     assert capture.cursor_position() is None or isinstance(
         capture.cursor_position(), tuple
     )
+
+
+def _no_display(*_args, **_kwargs):
+    raise capture.CaptureError("no display")
+
+
+def test_mss_failure_on_linux_falls_back_to_a_helper(monkeypatch):
+    monkeypatch.setattr(capture.sys, "platform", "linux")
+    monkeypatch.setattr(capture, "_capture_mss", _no_display)
+    sentinel = capture.RawCapture(
+        data=b"\x89PNG", width=0, height=0, encoded=True, source="gnome-screenshot"
+    )
+    monkeypatch.setattr(capture, "_capture_external", lambda **_kwargs: sentinel)
+    assert capture.capture_screen(backend="mss") is sentinel
+
+
+def test_mss_failure_does_not_widen_a_region(monkeypatch):
+    monkeypatch.setattr(capture.sys, "platform", "linux")
+    monkeypatch.setattr(capture, "_capture_mss", _no_display)
+
+    def forbidden(**_kwargs):
+        raise AssertionError("a region request must not fall back to a full-screen helper")
+
+    monkeypatch.setattr(capture, "_capture_external", forbidden)
+    with pytest.raises(capture.CaptureError, match="no display"):
+        capture.capture_screen(backend="mss", region=(0, 0, 10, 10))
+
+
+def test_failed_helper_fallback_keeps_the_mss_error(monkeypatch):
+    monkeypatch.setattr(capture.sys, "platform", "linux")
+    monkeypatch.setattr(capture, "_capture_mss", _no_display)
+
+    def broken(**_kwargs):
+        raise capture.CaptureError("helpers also failed")
+
+    monkeypatch.setattr(capture, "_capture_external", broken)
+    with pytest.raises(capture.CaptureError, match="no display"):
+        capture.capture_screen(backend="mss")
+
+
+def test_injected_mss_factory_disables_the_fallback(monkeypatch):
+    monkeypatch.setattr(capture.sys, "platform", "linux")
+    monkeypatch.setattr(capture, "_capture_mss", _no_display)
+
+    def forbidden(**_kwargs):
+        raise AssertionError("a test harness must keep the plain mss error")
+
+    monkeypatch.setattr(capture, "_capture_external", forbidden)
+    with pytest.raises(capture.CaptureError):
+        capture.capture_screen(backend="mss", mss_factory=object())

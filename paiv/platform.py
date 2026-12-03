@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 import sys
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Mapping
 
 CAPTURE_BACKEND_MSS = "mss"
@@ -131,6 +132,27 @@ def detect_environment(
         total_ram_gb=_ram_gb(plat),
         notes=tuple(notes),
     )
+
+
+def ollama_signed_in(environ: Mapping[str, str] | None = None) -> bool | None:
+    """Best-effort check that Ollama has a cloud sign-in key on disk.
+
+    ``ollama signin`` creates an SSH key pair that Ollama uses for cloud
+    models; the public half lives in a per-OS location. A missing file is a
+    strong hint that cloud models will fail, but its presence alone does not
+    prove the key was added to an account. ``None`` means no path could be
+    checked on this platform.
+    """
+    env = os.environ if environ is None else environ
+    home = env.get("USERPROFILE") or env.get("HOME")
+    candidates: list[Path] = []
+    if home:
+        candidates.append(Path(home) / ".ollama" / "id_ed25519.pub")
+    if sys.platform.startswith("linux"):
+        candidates.append(Path("/usr/share/ollama/.ollama/id_ed25519.pub"))
+    if not candidates:
+        return None
+    return any(path.is_file() for path in candidates)
 
 
 def list_monitors(backend: str | None = None) -> list[Monitor]:
