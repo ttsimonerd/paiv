@@ -134,6 +134,84 @@ Run `paiv setup` again at any time; it skips whatever is already installed.
 
 ---
 
+## Updating paiv
+
+paiv **does not auto-update**. To get a new version, download the latest release
+and overwrite the existing installation. Your settings, model choice, and Ollama
+models are **never touched** by an update — only the application files are
+replaced.
+
+### Windows
+
+**Installer (`.exe`):** run the new `paiv-<version>-windows-x64-setup.exe`.
+It installs over the existing one under `%LOCALAPPDATA%\Programs\paiv` without
+asking for admin rights. Your config stays in `%APPDATA%\paiv\config.json`.
+After the installer finishes, run `paiv setup` once if you want to verify the
+new version (it skips everything already present).
+
+**Portable (`.zip`):** extract the new archive to the same folder (or a new
+folder) and replace the old files. Keep the whole folder together — `paiv.exe`
+and `paivw.exe` must stay next to `_internal`. Your config is in
+`%APPDATA%\paiv\config.json`, outside the portable folder, so it survives.
+
+```powershell
+# From the portable folder:
+.\paiv.exe setup
+```
+
+### Linux (Debian/Ubuntu/Mint)
+
+```sh
+sudo apt install ./paiv_<version>_amd64.deb
+paiv setup
+```
+
+`apt` upgrades the package in place; your config in `~/.config/paiv/` is
+preserved. If `apt` refuses because the package is already installed, use:
+
+```sh
+sudo dpkg -i paiv_<version>_amd64.deb
+paiv setup
+```
+
+### Linux (portable)
+
+```sh
+tar -xzf paiv-<version>-linux-x86_64.tar.gz
+cd paiv-<version>-linux-x86_64
+./install.sh
+paiv setup
+```
+
+`install.sh` overwrites the existing `~/.local/share/paiv` bundle and links
+in `~/.local/bin`. Your config in `~/.config/paiv/` is preserved.
+
+### From source
+
+```sh
+cd paiv
+git pull
+python3 -m paiv setup
+```
+
+The wizard skips whatever is already installed and only updates what changed.
+
+### After updating
+
+1. Quit any running daemon: `paiv quit`
+2. Re-run setup to verify: `paiv setup` (skips already-installed items)
+3. Start paiv: `paiv` or `paivw`
+
+**What is preserved across updates:**
+- Settings: `~/.config/paiv/config.json` (Linux) / `%APPDATA%\paiv\config.json` (Windows)
+- Ollama models (managed by Ollama, not paiv)
+- Autostart configuration (you may need to re-enable if you changed install paths)
+
+**What is replaced:**
+- The application files (PyInstaller bundle, installer, or venv packages)
+
+---
+
 ## Use it
 
 1. **Open paiv**: press **Ctrl + Alt + Space**, left-click the tray icon, or run

@@ -38,6 +38,7 @@ class WizardAbort(RuntimeError):
     """Setup stopped; the message is written for the user, not a traceback."""
 
 
+
 @dataclass
 class WizardResult:
     completed: bool
@@ -113,8 +114,11 @@ class Wizard:
 
     def _welcome(self) -> None:
         self.p.title("paiv setup — local AI screen assistant")
-        self.p.plain("Everything runs on this computer: no account, no API key, no cloud.")
+        self.p.plain("Everything runs on this computer: no saved history.")
         self.p.plain("paiv only talks to Ollama on 127.0.0.1 and keeps no history.")
+        self.p.plain(
+            "Cloud models from Ollama are also supported after signing in with `ollama signin`."
+        )
         if self.non_interactive:
             self.p.write()
             self.p.info("Unattended run: every question takes its recommended answer.")
@@ -320,6 +324,8 @@ class Wizard:
             )
         recommended = models.recommend_model(self.env.total_ram_gb)
         catalog = list(models.catalog())
+        # Add cloud models to the catalog
+        catalog.extend(models.get_cloud_models())
         if (
             models.find_model(self.cfg.model) is None
             and models.normalize_model_name(self.cfg.model) in installed
@@ -350,6 +356,19 @@ class Wizard:
 
         if models.normalize_model_name(entry.name) in installed:
             self.p.ok(f"{entry.label} is already downloaded.")
+            return
+
+        # Cloud models don't need to be downloaded - they're accessed via Ollama's cloud
+        if models.is_cloud_model(entry.name):
+            self.p.info(
+                f"{entry.label} runs in Ollama's cloud. "
+                "Make sure you are signed in with `ollama signin`."
+            )
+            if not self.p.ask_yes_no(
+                f"Use {entry.label} now?", default=True
+            ):
+                raise WizardAbort("Setup stopped before selecting the model.")
+            self.p.ok(f"{entry.label} is ready (cloud).")
             return
 
         free = checks.free_disk_gb(self.config_path.parent)
@@ -396,9 +415,11 @@ class Wizard:
     def _model_detail(entry: models.VisionModel, installed: set[str]) -> str:
         facts = [entry.name]
         if models.normalize_model_name(entry.name) in installed:
-            facts.append("already downloaded")
+            facts.append("already available")
         elif entry.disk_gb:
             facts.append(f"{entry.disk_gb:g} GB download")
+        else:
+            facts.append("cloud model")
         if entry.ram_gb:
             facts.append(f"about {entry.ram_gb:g} GB memory")
         return " · ".join(facts) + f"\n     {entry.note}"
